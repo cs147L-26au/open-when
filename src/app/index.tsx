@@ -1,16 +1,112 @@
-import { Text, View } from "react-native";
+// Simple task, step 1: a recreated phone lock screen with a notification from Open When.
+// We fake the lock screen in-app so every usability-test participant sees the same start,
+// in Expo Go or the dev build, without notification permissions.
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-export default function HomeScreen() {
+import { Stampy } from "@/components/Stampy";
+import { PRI_LETTER_ID } from "@/data/letters";
+import { useLetters } from "@/state/LettersContext";
+import { colors, fonts, radius, shadows, spacing, type } from "@/theme/tokens";
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function useClock() {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 10_000);
+    return () => clearInterval(t);
+  }, []);
+  const h = now.getHours() % 12 || 12;
+  const m = String(now.getMinutes()).padStart(2, "0");
+  return { time: `${h}:${m}`, date: `${DAYS[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}` };
+}
+
+export default function LockScreen() {
+  const { time, date } = useClock();
+  const { getLetter } = useLetters();
+  const letter = getLetter(PRI_LETTER_ID);
+  const hasNewLetter = letter?.status === "ready";
+
+  const openLetter = () => {
+    if (hasNewLetter) router.push({ pathname: "/letter/[id]", params: { id: PRI_LETTER_ID } });
+    else router.replace("/letters");
+  };
+
   return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: "#ffffff",
-      }}
-    >
-      <Text style={{ color: "#111111" }}>Start building your app!</Text>
-    </View>
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <StatusBar style="light" />
+      <View style={styles.clock}>
+        <Text style={styles.time} accessibilityRole="header">
+          {time}
+        </Text>
+        <Text style={styles.date}>{date}</Text>
+      </View>
+
+      <Pressable style={styles.middle} onPress={openLetter} accessibilityRole="button" accessibilityLabel="Wake Stampy and open your letter">
+        <Stampy pose="sleeping" size={184} />
+        <Text style={styles.caption}>
+          {hasNewLetter ? "Stampy is guarding a letter for you." : "Stampy is napping."}
+        </Text>
+        {hasNewLetter && <Text style={styles.caption}>Tap it to wake him up.</Text>}
+      </Pressable>
+
+      {hasNewLetter ? (
+        <Pressable
+          onPress={openLetter}
+          accessibilityRole="button"
+          accessibilityLabel="Notification: Letter from Pri. Open on your first day."
+          style={({ pressed }) => [styles.notification, shadows.raised, pressed && { opacity: 0.92 }]}
+        >
+          <View style={styles.iconBubble}>
+            <Stampy pose="happy" size={34} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.notifTitle}>Letter from Pri</Text>
+            <Text style={styles.notifBody}>Open on your first day</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={colors.textPrimary} />
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => router.replace("/letters")} style={styles.unlock} accessibilityRole="button">
+          <Text style={styles.unlockText}>Go to Open When</Text>
+        </Pressable>
+      )}
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bgInverse, paddingHorizontal: spacing.md },
+  clock: { alignItems: "center", paddingTop: spacing.xxl },
+  time: { fontFamily: fonts.serifSemiBold, fontSize: 76, lineHeight: 84, color: colors.bgCanvas, letterSpacing: -1 },
+  date: { ...type.bodyLarge, color: colors.bgCanvas, marginTop: spacing.xxs },
+  middle: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
+  caption: { ...type.hand, color: colors.bgCanvas, textAlign: "center" },
+  notification: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.bgSurface,
+    borderRadius: radius.lg,
+    padding: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  iconBubble: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.accentChestnutSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notifTitle: { ...type.h3, fontSize: 16, color: colors.textPrimary },
+  notifBody: { ...type.caption, color: colors.textSecondary, marginTop: 2 },
+  unlock: { alignSelf: "center", padding: spacing.md, marginBottom: spacing.md },
+  unlockText: { ...type.button, color: colors.bgCanvas },
+});
