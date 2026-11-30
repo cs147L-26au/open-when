@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, type } from "@/theme/tokens";
 
@@ -14,10 +15,15 @@ type Props = {
   showTime: boolean;
   currentSeconds: number;
   durationSeconds: number;
+  /** Bars bounce while recording. */
+  live?: boolean;
+  /** Flat, faded bars before anything has been recorded. */
+  idle?: boolean;
 };
 
-export function Waveform({ progress, showTime, currentSeconds, durationSeconds }: Props) {
+export function Waveform({ progress, showTime, currentSeconds, durationSeconds, live, idle }: Props) {
   const playedBars = Math.round(progress * BARS.length);
+  if (live) return <LiveBars />;
   return (
     <View
       style={styles.card}
@@ -32,8 +38,9 @@ export function Waveform({ progress, showTime, currentSeconds, durationSeconds }
             key={i}
             style={[
               styles.bar,
-              { height: 64 * h },
+              { height: idle ? 4 : 64 * h },
               showTime && i >= playedBars && { backgroundColor: colors.borderDefault },
+              idle && { backgroundColor: colors.borderDefault },
             ]}
           />
         ))}
@@ -43,6 +50,39 @@ export function Waveform({ progress, showTime, currentSeconds, durationSeconds }
           {formatTime(currentSeconds)} / {formatTime(durationSeconds)}
         </Text>
       )}
+    </View>
+  );
+}
+
+// Recording state: each bar breathes on its own offset so it reads as live audio.
+function LiveBars() {
+  const [anims] = useState(() => BARS.map(() => new Animated.Value(0)));
+  useEffect(() => {
+    const loops = anims.map((a, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay((i * 97) % 400),
+          Animated.timing(a, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.timing(a, { toValue: 0, duration: 380, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        ]),
+      ),
+    );
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [anims]);
+  return (
+    <View style={styles.card} accessible accessibilityLabel="Recording">
+      <View style={styles.bars}>
+        {BARS.map((h, i) => (
+          <Animated.View
+            key={i}
+            style={[
+              styles.bar,
+              { height: 64 * h, transform: [{ scaleY: anims[i].interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] },
+            ]}
+          />
+        ))}
+      </View>
     </View>
   );
 }

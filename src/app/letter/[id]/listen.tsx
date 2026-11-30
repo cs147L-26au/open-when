@@ -20,7 +20,7 @@ const PRI_AUDIO = require("../../../../assets/audio/pri-first-day.m4a");
 
 export default function ListenScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getLetter, deleteLetter } = useLetters();
+  const { getLetter, deleteLetter, showOnLetters } = useLetters();
   const letter = getLetter(id);
 
   const player = useAudioPlayer(PRI_AUDIO);
@@ -60,6 +60,7 @@ export default function ListenScreen() {
     setConfirmDelete(false);
     player.pause();
     deleteLetter(letter.id);
+    showOnLetters({ view: "Received", notice: `Letter from ${letter.from} deleted` });
     router.replace("/letters");
   };
 

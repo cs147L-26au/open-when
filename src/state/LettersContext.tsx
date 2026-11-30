@@ -1,12 +1,35 @@
-import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 
+import { INITIAL_SENT, SavedDraft, SentLetter } from "@/data/compose";
 import { INITIAL_LETTERS, Letter } from "@/data/letters";
+
+export type LettersView = "Received" | "Sent";
 
 type LettersState = {
   letters: Letter[];
   getLetter: (id: string) => Letter | undefined;
   markOpened: (id: string) => void;
   deleteLetter: (id: string) => void;
+
+  // Moderate task: letters you send.
+  sent: SentLetter[];
+  drafts: SavedDraft[];
+  getSent: (id: string) => SentLetter | undefined;
+  addSent: (letter: SentLetter) => void;
+  updateSent: (id: string, changes: Partial<SentLetter>) => void;
+  deleteSent: (id: string) => void;
+  saveDraft: (draft: SavedDraft) => void;
+  deleteDraft: (id: string) => void;
+
+  /** Which Letters tab is showing. Lives here so other screens can send people to Sent. */
+  view: LettersView;
+  setView: (v: LettersView) => void;
+  /** A sent letter to highlight briefly when the Letters screen appears. */
+  highlightId: string | null;
+  /** One-line confirmation shown at the top of Letters ("Draft saved"). */
+  notice: string | null;
+  showOnLetters: (opts: { view?: LettersView; highlightId?: string; notice?: string }) => void;
+
   /** Puts every letter back the way it started, for running the next usability test. */
   resetDemo: () => void;
 };
@@ -15,6 +38,12 @@ const LettersContext = createContext<LettersState | null>(null);
 
 export function LettersProvider({ children }: { children: ReactNode }) {
   const [letters, setLetters] = useState<Letter[]>(INITIAL_LETTERS);
+  const [sent, setSent] = useState<SentLetter[]>(INITIAL_SENT);
+  const [drafts, setDrafts] = useState<SavedDraft[]>([]);
+  const [view, setView] = useState<LettersView>("Received");
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const getLetter = useCallback((id: string) => letters.find((l) => l.id === id), [letters]);
 
@@ -26,11 +55,49 @@ export function LettersProvider({ children }: { children: ReactNode }) {
     setLetters((prev) => prev.filter((l) => l.id !== id));
   }, []);
 
-  const resetDemo = useCallback(() => setLetters(INITIAL_LETTERS), []);
+  const getSent = useCallback((id: string) => sent.find((l) => l.id === id), [sent]);
+  const addSent = useCallback((letter: SentLetter) => setSent((prev) => [letter, ...prev]), []);
+  const updateSent = useCallback((id: string, changes: Partial<SentLetter>) => {
+    setSent((prev) => prev.map((l) => (l.id === id ? { ...l, ...changes } : l)));
+  }, []);
+  const deleteSent = useCallback((id: string) => setSent((prev) => prev.filter((l) => l.id !== id)), []);
+  const saveDraft = useCallback((draft: SavedDraft) => {
+    setDrafts((prev) => [draft, ...prev.filter((d) => d.id !== draft.id)]);
+  }, []);
+  const deleteDraft = useCallback((id: string) => setDrafts((prev) => prev.filter((d) => d.id !== id)), []);
+
+  const showOnLetters = useCallback((opts: { view?: LettersView; highlightId?: string; notice?: string }) => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    if (opts.view) setView(opts.view);
+    setHighlightId(opts.highlightId ?? null);
+    setNotice(opts.notice ?? null);
+    if (opts.highlightId) timers.current.push(setTimeout(() => setHighlightId(null), 2200));
+    if (opts.notice) timers.current.push(setTimeout(() => setNotice(null), 3200));
+  }, []);
+
+  const resetDemo = useCallback(() => {
+    setLetters(INITIAL_LETTERS);
+    setSent(INITIAL_SENT);
+    setDrafts([]);
+    setView("Received");
+    setHighlightId(null);
+    setNotice(null);
+  }, []);
 
   const value = useMemo(
-    () => ({ letters, getLetter, markOpened, deleteLetter, resetDemo }),
-    [letters, getLetter, markOpened, deleteLetter, resetDemo],
+    () => ({
+      letters, getLetter, markOpened, deleteLetter,
+      sent, drafts, getSent, addSent, updateSent, deleteSent, saveDraft, deleteDraft,
+      view, setView, highlightId, notice, showOnLetters,
+      resetDemo,
+    }),
+    [
+      letters, getLetter, markOpened, deleteLetter,
+      sent, drafts, getSent, addSent, updateSent, deleteSent, saveDraft, deleteDraft,
+      view, highlightId, notice, showOnLetters,
+      resetDemo,
+    ],
   );
 
   return <LettersContext.Provider value={value}>{children}</LettersContext.Provider>;

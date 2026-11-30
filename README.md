@@ -140,3 +140,20 @@ Keep passwords, signing files, and server-side keys out of the repository.
 - [Internal distribution](https://docs.expo.dev/build/internal-distribution/)
 - [Splash screen and app icon](https://docs.expo.dev/develop/user-interface/splash-screen-and-app-icon/)
 - [Environment variables](https://docs.expo.dev/guides/environment-variables/)
+
+## Moderate task: send an open when to a friend
+
+Tap **+** on Letters to start. The flow lives in `src/app/compose/` (New message → date or mood →
+text, voice, or photo → review → Sealed and sent), plus `src/app/sealed/[id].tsx` and
+`src/app/sent/[id].tsx` for viewing, editing, and deleting a sent letter.
+
+Wizard-of-Oz parts, so every test runs the same:
+
+- "Today" is always Mon, Nov 16, 2026 (`PROTOTYPE_TODAY` in `src/data/compose.ts`).
+- Voice uses the real microphone. If permission is denied it records a simulated clip instead,
+  and the transcript is a written sample the tester can edit.
+- The camera and photo library use built-in illustrated photos (`src/components/SamplePhoto.tsx`).
+
+**Reset demo** on the Profile tab also clears sent letters and drafts.
+The microphone permission text was added to `app.json`, so dev builds need a rebuild to pick it up.
+Expo Go works without one.

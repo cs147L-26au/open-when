@@ -12,6 +12,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ComposeProvider } from "@/state/ComposeContext";
 import { LettersProvider } from "@/state/LettersContext";
 import { colors } from "@/theme/tokens";
 
@@ -36,17 +37,36 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <LettersProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bgCanvas },
-          }}
-        >
-          <Stack.Screen name="index" options={{ animation: "fade" }} />
-          <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-          <Stack.Screen name="letter/[id]/index" options={{ animation: "slide_from_bottom" }} />
-          <Stack.Screen name="letter/[id]/listen" options={{ animation: "fade" }} />
-        </Stack>
+        <ComposeProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.bgCanvas },
+            }}
+          >
+            <Stack.Screen name="index" options={{ animation: "fade" }} />
+            <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+            <Stack.Screen name="letter/[id]/index" options={{ animation: "slide_from_bottom" }} />
+            <Stack.Screen name="letter/[id]/listen" options={{ animation: "fade" }} />
+
+            {/* Moderate task: send an open when to a friend. */}
+            {/* No swipe-back on New message, so leaving always goes through "Leave this letter?". */}
+            <Stack.Screen name="compose/index" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+            <Stack.Screen name="compose/edit" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="compose/date" />
+            <Stack.Screen name="compose/mood" />
+            <Stack.Screen name="compose/text" />
+            <Stack.Screen name="compose/text-review" />
+            <Stack.Screen name="compose/voice" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="compose/voice-review" />
+            <Stack.Screen name="compose/transcript" />
+            <Stack.Screen name="compose/photo" />
+            <Stack.Screen name="compose/library" />
+            <Stack.Screen name="compose/photo-review" />
+            <Stack.Screen name="sealed/[id]" options={{ animation: "fade", gestureEnabled: false }} />
+            <Stack.Screen name="sent/[id]" />
+          </Stack>
+        </ComposeProvider>
       </LettersProvider>
     </SafeAreaProvider>
   );

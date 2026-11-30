@@ -1,17 +1,22 @@
-// Letters › Received: where every letter waits until it's time. Part of the simple task.
+// Letters › Received: where every letter waits until it's time (simple task).
+// Letters › Sent: drafts and letters you've sent, with edit and delete (moderate task).
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppBar } from "@/components/AppBar";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dropdown } from "@/components/Dropdown";
+import { InfoDialog } from "@/components/InfoDialog";
 import { Stampy } from "@/components/Stampy";
 import { SwipeToDeleteRow } from "@/components/SwipeToDeleteRow";
+import { Toast } from "@/components/Toast";
+import { getFriend, openWhenShort, SavedDraft, SentLetter } from "@/data/compose";
 import { Letter, shortDate, statusLine } from "@/data/letters";
+import { useCompose } from "@/state/ComposeContext";
 import { useLetters } from "@/state/LettersContext";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 
@@ -19,13 +24,35 @@ const SORTS = ["Newest", "Oldest"] as const;
 type Sort = (typeof SORTS)[number];
 
 export default function LettersScreen() {
-  const { letters, deleteLetter } = useLetters();
-  const [view, setView] = useState<"Received" | "Sent">("Received");
+  const { letters, deleteLetter, sent, drafts, deleteSent, view, setView, highlightId, notice, showOnLetters } = useLetters();
+  const { startNew, startEdit, resumeDraft } = useCompose();
   const [person, setPerson] = useState("All people");
   const [sort, setSort] = useState<Sort>("Newest");
+  const [sentPerson, setSentPerson] = useState("All people");
+  const [sentSort, setSentSort] = useState<Sort>("Newest");
   const [pendingDelete, setPendingDelete] = useState<Letter | null>(null);
+  const [pendingDeleteSent, setPendingDeleteSent] = useState<SentLetter | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [sealedLetter, setSealedLetter] = useState<Letter | null>(null);
 
   const people = useMemo(() => ["All people", ...Array.from(new Set(letters.map((l) => l.from)))], [letters]);
+  const sentPeople = useMemo(
+    () => ["All people", ...Array.from(new Set(sent.map((l) => getFriend(l.toId)?.name ?? "")))],
+    [sent],
+  );
+
+  const shownSent = useMemo(() => {
+    const filtered = sentPerson === "All people" ? sent : sent.filter((l) => getFriend(l.toId)?.name === sentPerson);
+    return [...filtered].sort((a, b) =>
+      sentSort === "Newest" ? b.sentAt.localeCompare(a.sentAt) : a.sentAt.localeCompare(b.sentAt),
+    );
+  }, [sent, sentPerson, sentSort]);
+  const shownDrafts = sentPerson === "All people" ? drafts : drafts.filter((d) => getFriend(d.toId)?.name === sentPerson);
+
+  const newLetter = () => {
+    startNew();
+    router.push("/compose");
+  };
 
   const shown = useMemo(() => {
     const filtered = person === "All people" ? letters : letters.filter((l) => l.from === person);
@@ -36,18 +63,14 @@ export default function LettersScreen() {
 
   const openLetter = (letter: Letter) => {
     if (letter.status === "locked") {
-      Alert.alert("Still sealed", `${letter.from} set this to open when ${letter.openWhen}. Stampy will let you know when it's time.`);
+      setSealedLetter(letter);
       return;
     }
     if (letter.status === "ready") router.push({ pathname: "/letter/[id]", params: { id: letter.id } });
     else router.push({ pathname: "/letter/[id]/listen", params: { id: letter.id } });
   };
 
-  const showHelp = () =>
-    Alert.alert(
-      "How Letters work",
-      "Friends send letters that stay sealed until a date or a feeling they picked. When one is ready, Stampy brings it to you. Swipe left on a letter to delete it.",
-    );
+  const showHelp = () => setHelpOpen(true);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -76,11 +99,53 @@ export default function LettersScreen() {
       </View>
 
       {view === "Sent" ? (
-        <View style={styles.empty}>
-          <Stampy pose="sleeping" size={150} />
-          <Text style={styles.hand}>Nothing sent yet.</Text>
-          <Text style={styles.emptyMsg}>Letters you send will show up here. Sending comes in the next sprint.</Text>
-        </View>
+        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+          {sent.length + drafts.length === 0 ? (
+            <View style={styles.empty}>
+              <Stampy pose="sleeping" size={150} />
+              <Text style={styles.hand}>Nothing sent yet.</Text>
+              <Text style={styles.emptyMsg}>Tap + to write a letter. It stays sealed until the moment you pick.</Text>
+            </View>
+          ) : (
+            <>
+              <View style={styles.filters}>
+                <Dropdown label="Person" value={sentPerson} options={sentPeople} onChange={setSentPerson} />
+                <Dropdown label="Sort by" value={sentSort} options={SORTS} onChange={setSentSort} />
+              </View>
+              <View style={styles.list}>
+                {shownDrafts.length > 0 && <Text style={styles.section}>DRAFTS</Text>}
+                {shownDrafts.map((d) => (
+                  <DraftCard
+                    key={d.id}
+                    draft={d}
+                    onPress={() => {
+                      resumeDraft(d);
+                      router.push("/compose");
+                    }}
+                  />
+                ))}
+                <Text style={styles.section}>SENT BY YOU</Text>
+                {shownSent.length === 0 ? (
+                  <Text style={styles.emptyMsg}>Nothing sent to {sentPerson} yet.</Text>
+                ) : (
+                  shownSent.map((l) => (
+                    <SentCard
+                      key={l.id}
+                      letter={l}
+                      highlighted={l.id === highlightId}
+                      onPress={() => router.push({ pathname: "/sent/[id]", params: { id: l.id } })}
+                      onEdit={() => {
+                        startEdit(l);
+                        router.push("/compose/edit");
+                      }}
+                      onDelete={() => setPendingDeleteSent(l)}
+                    />
+                  ))
+                )}
+              </View>
+            </>
+          )}
+        </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
           <View style={styles.filters}>
@@ -115,9 +180,9 @@ export default function LettersScreen() {
 
       <Pressable
         style={({ pressed }) => [styles.fab, shadows.raised, pressed && { opacity: 0.9 }]}
-        onPress={() => Alert.alert("Coming soon", "Writing a new letter is the moderate task, coming in the next sprint.")}
+        onPress={newLetter}
         accessibilityRole="button"
-        accessibilityLabel="New letter"
+        accessibilityLabel="Write a new letter"
       >
         <Ionicons name="add" size={28} color={colors.textOnAction} />
       </Pressable>
@@ -129,8 +194,48 @@ export default function LettersScreen() {
         confirmLabel="Delete"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
-          if (pendingDelete) deleteLetter(pendingDelete.id);
+          if (pendingDelete) {
+            deleteLetter(pendingDelete.id);
+            showOnLetters({ notice: `Letter from ${pendingDelete.from} deleted` });
+          }
           setPendingDelete(null);
+        }}
+      />
+
+      <InfoDialog
+        visible={helpOpen}
+        overline="HOW IT WORKS"
+        title="How Letters work"
+        message={
+          "Friends send letters that stay sealed until a date or a feeling they picked. When one is ready, Stampy brings it to you. Swipe left on a letter to delete it.\n\nTap + to write your own. You can edit or delete a letter you sent until your friend opens it."
+        }
+        onClose={() => setHelpOpen(false)}
+      />
+      <InfoDialog
+        visible={!!sealedLetter}
+        overline="STILL SEALED"
+        title={sealedLetter ? `From ${sealedLetter.from}` : ""}
+        message={sealedLetter ? `${sealedLetter.from} set this to open when ${sealedLetter.openWhen}. Stampy will let you know when it's time.` : ""}
+        buttonLabel="Okay"
+        onClose={() => setSealedLetter(null)}
+      />
+
+      {/* Figma "Toast (centered)": confirmation after delete, save, or edit. */}
+      <Toast message={notice} />
+
+      <ConfirmDialog
+        visible={!!pendingDeleteSent}
+        overline="STILL LOCKED"
+        title="Delete this message?"
+        message={`${getFriend(pendingDeleteSent?.toId)?.name ?? "Your friend"} won't get it. You can't get it back.`}
+        confirmLabel="Delete"
+        onCancel={() => setPendingDeleteSent(null)}
+        onConfirm={() => {
+          if (pendingDeleteSent) {
+            deleteSent(pendingDeleteSent.id);
+            showOnLetters({ notice: `Letter to ${getFriend(pendingDeleteSent.toId)?.name ?? "your friend"} deleted` });
+          }
+          setPendingDeleteSent(null);
         }}
       />
     </SafeAreaView>
@@ -161,6 +266,92 @@ function LetterRow({ letter, onPress }: { letter: Letter; onPress: () => void })
           {unread && <View style={styles.dot} />}
         </View>
       </View>
+    </Pressable>
+  );
+}
+
+function SentCard({
+  letter,
+  highlighted,
+  onPress,
+  onEdit,
+  onDelete,
+}: {
+  letter: SentLetter;
+  highlighted: boolean;
+  onPress: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const friend = getFriend(letter.toId);
+  if (!friend) return null;
+  const when = openWhenShort(friend, letter.openWhen, letter.label);
+  const status = letter.openedAt
+    ? `${when} · opened ${shortDate(letter.openedAt)}`
+    : `Locked · ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
+  return (
+    <View style={[styles.card, shadows.soft, highlighted && styles.cardHighlight]}>
+      <Pressable
+        onPress={onPress}
+        style={{ flex: 1, paddingVertical: spacing.sm }}
+        accessibilityRole="button"
+        accessibilityLabel={`To ${friend.name}, ${status}`}
+      >
+        <Text style={styles.name}>To {friend.name}</Text>
+        <Text style={styles.cardSub} numberOfLines={2}>
+          {status}
+        </Text>
+      </Pressable>
+      {!letter.openedAt && (
+        <>
+          <CardAction icon="trash-outline" label="Delete" onPress={onDelete} a11y={`Delete letter to ${friend.name}`} />
+          <CardAction icon="create-outline" label="Edit" onPress={onEdit} a11y={`Edit letter to ${friend.name}`} />
+        </>
+      )}
+    </View>
+  );
+}
+
+function DraftCard({ draft, onPress }: { draft: SavedDraft; onPress: () => void }) {
+  const friend = getFriend(draft.toId);
+  const when = friend && draft.openWhen ? openWhenShort(friend, draft.openWhen) : "No open time yet";
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, styles.draft, pressed && { backgroundColor: colors.bgSunken }]}
+      accessibilityRole="button"
+      accessibilityLabel={`Draft to ${friend?.name ?? "no one yet"}. ${when}. Tap to keep writing.`}
+    >
+      <View style={{ flex: 1, paddingVertical: spacing.sm }}>
+        <Text style={styles.name}>To {friend?.name ?? "…"}</Text>
+        <Text style={styles.cardSub}>Draft · {when}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+    </Pressable>
+  );
+}
+
+function CardAction({
+  icon,
+  label,
+  onPress,
+  a11y,
+}: {
+  icon: "trash-outline" | "create-outline";
+  label: string;
+  onPress: () => void;
+  a11y: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      style={({ pressed }) => [styles.cardAction, pressed && { backgroundColor: colors.bgSunken }]}
+    >
+      <Ionicons name={icon} size={22} color={colors.textPrimary} />
+      <Text style={styles.cardActionText}>{label}</Text>
     </Pressable>
   );
 }
@@ -198,6 +389,24 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.xs },
   hand: { ...type.hand, color: colors.textAccent },
   emptyMsg: { ...type.body, color: colors.textPrimary, textAlign: "center" },
+  section: { ...type.overline, color: colors.textAccent, marginTop: spacing.xs, marginBottom: spacing.xs },
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xxs,
+    backgroundColor: colors.bgSurface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  cardHighlight: { backgroundColor: colors.accentChestnutSoft, borderColor: colors.borderAccent },
+  draft: { borderStyle: "dashed", paddingRight: spacing.sm },
+  cardSub: { ...type.labelSmall, fontFamily: type.caption.fontFamily, color: colors.textSecondary, marginTop: 2 },
+  cardAction: { width: 52, height: 52, borderRadius: radius.md, alignItems: "center", justifyContent: "center", gap: 2 },
+  cardActionText: { ...type.caption, fontSize: 11, color: colors.textSecondary },
   fab: {
     position: "absolute",
     right: spacing.lg,

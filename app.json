@@ -32,7 +32,12 @@
         }
       ],
       "expo-font",
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Open When uses your microphone to record voice letters for your friends."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
