@@ -15,6 +15,10 @@ type Props = {
   footer?: ReactNode;
   /** Pinned just above the footer, e.g. the Stampy line. */
   bottom?: ReactNode;
+  /** Screens inside a tab (Friends, Settings) sit above the tab bar, so skip the bottom safe area. */
+  inTabs?: boolean;
+  /** Overlays such as the Toast, drawn over the whole screen. */
+  overlay?: ReactNode;
   children: ReactNode;
 };
 
@@ -22,11 +26,11 @@ const APP_BAR_HEIGHT = 56;
 
 // Shared frame for the moderate-task screens: app bar with hairline, scrolling body,
 // and bottom actions that ride above the keyboard.
-export function ComposeScaffold({ title, onBack, footer, bottom, children }: Props) {
+export function ComposeScaffold({ title, onBack, footer, bottom, inTabs, overlay, children }: Props) {
   const back = onBack === undefined ? () => router.back() : onBack ?? undefined;
   const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.screen} edges={inTabs ? ["top"] : ["top", "bottom"]}>
       <StatusBar style="dark" />
       <AppBar title={title} onBack={back} divider />
       <KeyboardAvoidingView
@@ -38,8 +42,9 @@ export function ComposeScaffold({ title, onBack, footer, bottom, children }: Pro
           {children}
         </ScrollView>
         {bottom}
-        {footer && <View style={styles.footer}>{footer}</View>}
+        {footer && <View style={[styles.footer, inTabs && { paddingBottom: spacing.md }]}>{footer}</View>}
       </KeyboardAvoidingView>
+      {overlay}
     </SafeAreaView>
   );
 }

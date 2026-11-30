@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -8,83 +8,84 @@ import type { VoiceNote } from "@/data/compose";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 
 // Waveform + play button for a recorded voice note.
-// A note can be several segments (after "Add to recording"); they play back to back.
-// If any segment has no file (mic permission denied, so it was simulated), the whole
-// note plays back silently on a timer so the flow still works in testing.
+// Recordings made in the development build are already joined into one file. Ones made in
+// Expo Go can be several takes; every take gets its own player, loaded up front, so the next
+// one starts the instant the last ends. If any take has no file (mic was off), the note plays
+// back silently on a timer so the flow still works in testing.
 export function VoicePlayer({ voice }: { voice: VoiceNote }) {
   const segments = voice.segments;
   const real = segments.length > 0 && segments.every((s) => !!s.uri);
-  const player = useAudioPlayer(real ? segments[0].uri! : null);
-  const status = useAudioPlayerStatus(player);
-  const [segIndex, setSegIndex] = useState(0);
-  const [simTime, setSimTime] = useState(0);
-  const [simPlaying, setSimPlaying] = useState(false);
+  const duration = voice.seconds;
+
+  const [players] = useState<AudioPlayer[]>(() => (real ? segments.map((s) => createAudioPlayer(s.uri!)) : []));
+  const active = useRef(0);
+  const [current, setCurrent] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
+  const simTime = useRef(0);
+
+  // Seconds before the take that's playing now.
+  const offsetOf = (i: number) => segments.slice(0, i).reduce((n, s) => n + s.seconds, 0);
 
   useEffect(() => {
     setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+    const subs = players.map((p, i) =>
+      p.addListener("playbackStatusUpdate", (s) => {
+        if (i !== active.current) return;
+        setCurrent(offsetOf(i) + s.currentTime);
+        if (s.didJustFinish) {
+          if (i < players.length - 1) {
+            active.current = i + 1;
+            players[i + 1].play(); // already loaded, so it picks up straight away
+          } else {
+            active.current = 0;
+            players.forEach((q) => q.seekTo(0));
+            setPlaying(false);
+            setCurrent(0);
+          }
+        } else {
+          setPlaying(s.playing);
+        }
+      }),
+    );
     return () => {
+      subs.forEach((s) => s.remove());
+      players.forEach((p) => p.remove());
       if (tick.current) clearInterval(tick.current);
     };
-  }, []);
-
-  // When one segment ends, move straight on to the next; after the last, rewind to the start.
-  // Handled in the player's status listener (not an effect) so it runs once per finish.
-  const segRef = useRef(0);
-  useEffect(() => {
-    if (!real) return;
-    const sub = player.addListener("playbackStatusUpdate", (s) => {
-      if (!s.didJustFinish) return;
-      const i = segRef.current;
-      if (i < segments.length - 1) {
-        segRef.current = i + 1;
-        setSegIndex(i + 1);
-        player.replace(segments[i + 1].uri!);
-        player.play();
-      } else {
-        segRef.current = 0;
-        setSegIndex(0);
-        if (segments.length > 1) player.replace(segments[0].uri!);
-        else player.seekTo(0);
-        player.pause();
-      }
-    });
-    return () => sub.remove();
-  }, [real, player, segments]);
-
-  const before = segments.slice(0, segIndex).reduce((sum, s) => sum + s.seconds, 0);
-  const duration = voice.seconds;
-  const current = real ? before + status.currentTime : simTime;
-  const playing = real ? status.playing : simPlaying;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [players]);
 
   const stopSim = () => {
     if (tick.current) clearInterval(tick.current);
     tick.current = null;
-    setSimPlaying(false);
+    setPlaying(false);
   };
 
   const toggle = () => {
     setStarted(true);
     if (real) {
-      if (status.playing) player.pause();
-      else player.play();
+      const p = players[active.current];
+      if (playing) p.pause();
+      else p.play();
       return;
     }
-    if (simPlaying) {
+    if (playing) {
       stopSim();
       return;
     }
-    setSimPlaying(true);
-    let t = simTime >= duration ? 0 : simTime;
+    setPlaying(true);
+    if (simTime.current >= duration) simTime.current = 0;
     tick.current = setInterval(() => {
-      t += 0.1;
-      if (t >= duration) {
+      simTime.current += 0.1;
+      if (simTime.current >= duration) {
         stopSim();
-        setSimTime(0);
+        simTime.current = 0;
+        setCurrent(0);
         return;
       }
-      setSimTime(t);
+      setCurrent(simTime.current);
     }, 100);
   };
 

@@ -37,6 +37,31 @@
         {
           "microphonePermission": "Open When uses your microphone to record voice letters for your friends."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Open When uses your camera to take photos for letters to your friends.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Open When lets you choose photos from your library to send in letters.",
+          "cameraPermission": "Open When uses your camera to take photos for letters to your friends."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Open When uses your microphone to record voice letters for your friends.",
+          "speechRecognitionPermission": "Open When turns your voice letters into text so your friends can read along.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
       ]
     ],
     "experiments": {

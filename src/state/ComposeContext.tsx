@@ -46,7 +46,7 @@ export function ComposeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resumeDraft = useCallback((d: SavedDraft) => {
-    const { id, savedAt, ...rest } = d;
+    const { id, savedAt, createdAt, ...rest } = d;
     setDraft(rest);
     setEditingId(null);
     setDraftId(id);
@@ -74,13 +74,13 @@ export function ComposeProvider({ children }: { children: ReactNode }) {
       return editingId;
     }
     const id = newId("sent");
-    addSent({ id, toId: d.toId, openWhen: d.openWhen, kind: d.kind, sentAt: PROTOTYPE_TODAY, ...content });
+    addSent({ id, toId: d.toId, openWhen: d.openWhen, kind: d.kind, sentAt: PROTOTYPE_TODAY, createdAt: Date.now(), ...content });
     if (draftId) deleteDraft(draftId);
     return id;
   }, [draft, editingId, draftId, addSent, updateSent, deleteDraft]);
 
   const saveAsDraft = useCallback(() => {
-    saveDraft({ ...draft, id: draftId ?? newId("draft"), savedAt: PROTOTYPE_TODAY });
+    saveDraft({ ...draft, id: draftId ?? newId("draft"), savedAt: PROTOTYPE_TODAY, createdAt: Date.now() });
   }, [draft, draftId, saveDraft]);
 
   const discard = useCallback(() => {

@@ -6,7 +6,7 @@ import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 
 // Quiet confirmation after an action (Figma "Toast"): teal pill with a check,
 // centered just above the tab bar. Shows whenever `message` is set.
-export function Toast({ message }: { message: string | null }) {
+export function Toast({ message, bottom = spacing.md }: { message: string | null; bottom?: number }) {
   const [anim] = useState(() => new Animated.Value(0));
   // Keep the last message on screen while the toast fades out.
   const [shown, setShown] = useState(message);
@@ -17,7 +17,7 @@ export function Toast({ message }: { message: string | null }) {
   }, [message, anim]);
 
   return (
-    <View pointerEvents="none" style={styles.wrap}>
+    <View pointerEvents="none" style={[styles.wrap, { bottom }]}>
       <Animated.View
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
@@ -35,7 +35,7 @@ export function Toast({ message }: { message: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: "absolute", left: 0, right: 0, bottom: spacing.md, alignItems: "center" },
+  wrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   toast: {
     flexDirection: "row",
     alignItems: "center",

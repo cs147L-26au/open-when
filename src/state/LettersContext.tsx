@@ -26,8 +26,9 @@ type LettersState = {
   setView: (v: LettersView) => void;
   /** A sent letter to highlight briefly when the Letters screen appears. */
   highlightId: string | null;
-  /** One-line confirmation shown at the top of Letters ("Draft saved"). */
+  /** Confirmation toast text ("Draft saved", "Maya removed"). Any tab screen can show it. */
   notice: string | null;
+  showNotice: (message: string) => void;
   showOnLetters: (opts: { view?: LettersView; highlightId?: string; notice?: string }) => void;
 
   /** Puts every letter back the way it started, for running the next usability test. */
@@ -76,6 +77,8 @@ export function LettersProvider({ children }: { children: ReactNode }) {
     if (opts.notice) timers.current.push(setTimeout(() => setNotice(null), 3200));
   }, []);
 
+  const showNotice = useCallback((message: string) => showOnLetters({ notice: message }), [showOnLetters]);
+
   const resetDemo = useCallback(() => {
     setLetters(INITIAL_LETTERS);
     setSent(INITIAL_SENT);
@@ -89,13 +92,13 @@ export function LettersProvider({ children }: { children: ReactNode }) {
     () => ({
       letters, getLetter, markOpened, deleteLetter,
       sent, drafts, getSent, addSent, updateSent, deleteSent, saveDraft, deleteDraft,
-      view, setView, highlightId, notice, showOnLetters,
+      view, setView, highlightId, notice, showNotice, showOnLetters,
       resetDemo,
     }),
     [
       letters, getLetter, markOpened, deleteLetter,
       sent, drafts, getSent, addSent, updateSent, deleteSent, saveDraft, deleteDraft,
-      view, highlightId, notice, showOnLetters,
+      view, highlightId, notice, showNotice, showOnLetters,
       resetDemo,
     ],
   );

@@ -9,13 +9,13 @@ import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LetterCard } from "@/components/LetterCard";
 import { RecipientHeader } from "@/components/RecipientHeader";
-import { SamplePhoto } from "@/components/SamplePhoto";
+import { LetterPhoto } from "@/components/LetterPhoto";
 import { StampyLine } from "@/components/StampyLine";
 import { VoicePlayer } from "@/components/VoicePlayer";
 import { getFriend, longDate, openWhenShort } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
 import { useLetters } from "@/state/LettersContext";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { colors, spacing, type } from "@/theme/tokens";
 
 export default function ViewSent() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,11 +64,15 @@ export default function ViewSent() {
       {letter.kind === "voice" && letter.voice && (
         <>
           <VoicePlayer voice={letter.voice} />
-          <Text style={styles.overline}>TRANSCRIPT</Text>
-          <Text style={styles.transcript}>{letter.voice.transcript}</Text>
+          {!!letter.voice.transcript && (
+            <>
+              <Text style={styles.overline}>TRANSCRIPT</Text>
+              <Text style={styles.transcript}>{letter.voice.transcript}</Text>
+            </>
+          )}
         </>
       )}
-      {letter.kind === "photo" && letter.photo && <SamplePhoto index={letter.photo.sample} style={styles.photo} />}
+      {letter.kind === "photo" && letter.photo && <LetterPhoto photo={letter.photo} style={styles.photo} />}
 
       <ConfirmDialog
         visible={confirmDelete}
@@ -94,5 +98,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: spacing.sm },
   overline: { ...type.overline, color: colors.textAccent, marginTop: spacing.lg, marginBottom: spacing.xs },
   transcript: { ...type.bodyLarge, color: colors.textPrimary },
-  photo: { height: 300, borderRadius: radius.lg },
+  photo: { height: 320 },
 });

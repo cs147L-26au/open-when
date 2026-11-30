@@ -1,46 +1,63 @@
-import { Pressable, StyleSheet, Text, ViewStyle } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import { colors, radius, type } from "@/theme/tokens";
+
+type Variant = "primary" | "secondary" | "soft" | "text" | "danger";
 
 type Props = {
   label: string;
   onPress?: () => void;
-  /** "primary" = filled chestnut pill, "soft" = camel fill for the low-emphasis
-   * alternate (e.g. "Edit text"), "text" = quiet teal link-style button. */
-  variant?: "primary" | "soft" | "text";
+  /** "primary" = filled chestnut, "secondary" = filled teal (e.g. "Friend requests"),
+   * "soft" = camel fill for the low-emphasis alternate (e.g. "Edit text"),
+   * "text" = quiet teal link-style button, "danger" = red text (e.g. "Remove friend"). */
+  variant?: Variant;
+  /** Optional Ionicons glyph before the label (e.g. "add" for "Add friend"). */
+  icon?: keyof typeof Ionicons.glyphMap;
   disabled?: boolean;
   style?: ViewStyle;
   accessibilityHint?: string;
 };
 
-export function Button({ label, onPress, variant = "primary", disabled, style, accessibilityHint }: Props) {
-  const isPrimary = variant === "primary";
-  const isSoft = variant === "soft";
+const FILL: Record<Variant, string> = {
+  primary: colors.actionPrimary,
+  secondary: colors.bgInverse,
+  soft: colors.actionSoft,
+  text: "transparent",
+  danger: "transparent",
+};
+const INK: Record<Variant, string> = {
+  primary: colors.textOnAction,
+  secondary: colors.textOnAction,
+  soft: colors.textPrimary,
+  text: colors.textLink,
+  danger: colors.danger,
+};
+
+export function Button({ label, onPress, variant = "primary", icon, disabled, style, accessibilityHint }: Props) {
+  const filled = variant === "primary" || variant === "secondary" || variant === "soft";
+  const ink = disabled && filled ? colors.textPlaceholder : INK[variant];
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       accessibilityHint={accessibilityHint}
       hitSlop={4}
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : isSoft ? styles.soft : styles.text,
-        isPrimary && disabled && styles.primaryDisabled,
-        pressed && !disabled && (isPrimary || isSoft ? styles.primaryPressed : styles.textPressed),
+        { backgroundColor: FILL[variant] },
+        filled && disabled && styles.disabled,
+        pressed && !disabled && (filled ? styles.filledPressed : styles.textPressed),
         style,
       ]}
     >
-      <Text
-        style={[
-          type.button,
-          { color: isPrimary ? colors.textOnAction : isSoft ? colors.textPrimary : colors.textLink },
-          isPrimary && disabled && { color: colors.textPlaceholder },
-        ]}
-      >
-        {label}
-      </Text>
+      <View style={styles.row}>
+        {icon && <Ionicons name={icon} size={20} color={ink} />}
+        <Text style={[type.button, { color: ink }]}>{label}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -53,10 +70,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "stretch",
   },
-  primary: { backgroundColor: colors.actionPrimary },
-  primaryPressed: { opacity: 0.85 },
-  primaryDisabled: { backgroundColor: colors.actionDisabled },
-  soft: { backgroundColor: colors.actionSoft },
-  text: { backgroundColor: "transparent" },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  disabled: { backgroundColor: colors.actionDisabled },
+  filledPressed: { opacity: 0.85 },
   textPressed: { backgroundColor: colors.bgSunken },
 });

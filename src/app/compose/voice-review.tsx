@@ -38,7 +38,15 @@ export default function ReviewVoice() {
           <Text style={styles.edit}>Edit</Text>
         </Pressable>
       </View>
-      <Text style={styles.transcript}>{draft.voice.transcript}</Text>
+      {draft.voice.transcript ? (
+        <Text style={styles.transcript}>{draft.voice.transcript}</Text>
+      ) : (
+        <Text style={styles.empty}>
+          {draft.voice.transcribed
+            ? "Nothing was picked up. Tap Edit to type what you said."
+            : "Tap Edit to type what you said, so they can read along. (Live transcripts work in the development build.)"}
+        </Text>
+      )}
 
       <EditRecordingSheet visible={editing} seconds={draft.voice.seconds} onClose={() => setEditing(false)} />
     </ComposeScaffold>
@@ -50,4 +58,5 @@ const styles = StyleSheet.create({
   overline: { ...type.overline, color: colors.textAccent },
   edit: { ...type.labelSmall, color: colors.textLink },
   transcript: { ...type.bodyLarge, color: colors.textPrimary },
+  empty: { ...type.body, color: colors.textSecondary },
 });

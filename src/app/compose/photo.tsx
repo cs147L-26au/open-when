@@ -1,80 +1,149 @@
-// Moderate task: take or choose a photo.
-// The camera is simulated so the task runs in Expo Go without permissions;
-// "Take photo" picks one of the built-in sample photos.
+// Moderate task: take a photo with the camera, or choose one from the camera roll.
+// The live preview and shutter use expo-camera; "Choose from photos" opens the system photo picker.
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { ActivityIndicator, Animated, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { RecipientHeader } from "@/components/RecipientHeader";
-import { SAMPLE_PHOTO_COUNT } from "@/components/SamplePhoto";
 import { StampyLine } from "@/components/StampyLine";
+import type { PhotoChoice } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
+import { pickFromCameraRoll } from "@/state/pickPhoto";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 
 export default function TakePhoto() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const fromEdit = from === "edit";
   const { draft, update } = useCompose();
+  const [permission, requestPermission] = useCameraPermissions();
+  const camera = useRef<CameraView>(null);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [facing, setFacing] = useState<"back" | "front">("back");
+  const [cameraError, setCameraError] = useState(false);
   const [flash] = useState(() => new Animated.Value(0));
 
-  const snap = () => {
-    flash.setValue(1);
-    Animated.timing(flash, { toValue: 0, duration: 380, useNativeDriver: true }).start(() => {
-      update({ photo: { sample: Math.floor(Math.random() * SAMPLE_PHOTO_COUNT) } });
-      if (fromEdit) router.back();
-      else router.push({ pathname: "/compose/photo-review", params: { from: "camera" } });
-    });
+  const applyPhoto = (photo: PhotoChoice) => {
+    update({ photo });
+    // From Edit message, go straight back there; otherwise on to Review.
+    if (fromEdit) router.back();
+    else router.push("/compose/photo-review");
   };
 
+  const snap = async () => {
+    if (!camera.current || !ready || busy) return;
+    setBusy(true);
+    flash.setValue(1);
+    Animated.timing(flash, { toValue: 0, duration: 380, useNativeDriver: true }).start();
+    try {
+      const pic = await camera.current.takePictureAsync({ quality: 0.8 });
+      if (pic?.uri) applyPhoto({ uri: pic.uri, width: pic.width, height: pic.height });
+    } catch {
+      setCameraError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const choose = async () => {
+    const photo = await pickFromCameraRoll();
+    if (photo) applyPhoto(photo);
+  };
+
+  const granted = permission?.granted && !cameraError;
+
   return (
-    <ComposeScaffold title="Photo message" bottom={<StampyLine text="Snap something that'll make them smile." />}>
+    <ComposeScaffold title="Photo message" bottom={<StampyLine text="Snap something that’ll make them smile." />}>
       <RecipientHeader toId={draft.toId} openWhen={draft.openWhen} />
-      <View style={styles.camera} accessible accessibilityLabel="Camera preview">
-        <View style={styles.frame} />
-        <Ionicons name="camera-outline" size={32} color={colors.bgCanvas} />
-        <Text style={styles.cameraText}>Camera preview</Text>
+
+      <View style={styles.camera}>
+        {granted ? (
+          <>
+            <CameraView
+              ref={camera}
+              style={StyleSheet.absoluteFill}
+              facing={facing}
+              onCameraReady={() => setReady(true)}
+              onMountError={() => setCameraError(true)}
+              accessibilityLabel="Camera preview"
+            />
+            <Pressable
+              onPress={() => setFacing((f) => (f === "back" ? "front" : "back"))}
+              style={styles.flip}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Switch camera"
+            >
+              <Ionicons name="camera-reverse-outline" size={22} color={colors.bgCanvas} />
+            </Pressable>
+          </>
+        ) : (
+          <View style={styles.placeholder}>
+            <Ionicons name="camera-outline" size={32} color={colors.bgCanvas} />
+            {!permission ? (
+              <ActivityIndicator color={colors.bgCanvas} />
+            ) : cameraError ? (
+              <Text style={styles.cameraText}>The camera isn’t available here.{"\n"}You can still choose a photo.</Text>
+            ) : permission.canAskAgain ? (
+              <>
+                <Text style={styles.cameraText}>Open When needs your camera to take a photo.</Text>
+                <Button label="Allow camera" variant="soft" onPress={requestPermission} style={styles.allow} />
+              </>
+            ) : (
+              <>
+                <Text style={styles.cameraText}>Camera access is off for Open When.</Text>
+                <Button label="Open Settings" variant="soft" onPress={() => Linking.openSettings()} style={styles.allow} />
+              </>
+            )}
+          </View>
+        )}
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#ffffff", opacity: flash }]} />
       </View>
 
       <View style={{ alignItems: "center", marginTop: spacing.md }}>
         <Pressable
           onPress={snap}
+          disabled={!granted || !ready || busy}
           accessibilityRole="button"
           accessibilityLabel="Take photo"
-          style={({ pressed }) => [styles.shutter, shadows.raised, pressed && { transform: [{ scale: 0.96 }] }]}
+          accessibilityState={{ disabled: !granted || !ready || busy }}
+          style={({ pressed }) => [
+            styles.shutter,
+            shadows.raised,
+            (!granted || !ready) && { opacity: 0.5 },
+            pressed && { transform: [{ scale: 0.96 }] },
+          ]}
         >
-          <Ionicons name="camera-outline" size={28} color={colors.textOnAction} />
+          {busy ? <ActivityIndicator color={colors.textOnAction} /> : <Ionicons name="camera-outline" size={28} color={colors.textOnAction} />}
         </Pressable>
         <Text style={styles.shutterLabel}>Take photo</Text>
       </View>
 
-      <Button label="Choose from photos" variant="text" onPress={() => router.push({ pathname: "/compose/library", params: { from: fromEdit ? "edit" : "camera" } })} style={{ marginTop: spacing.sm }} />
+      <Button label="Choose from photos" variant="text" onPress={choose} style={{ marginTop: spacing.sm }} />
     </ComposeScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  camera: {
-    height: 240,
-    borderRadius: radius.lg,
-    backgroundColor: colors.bgInverse,
+  camera: { height: 240, borderRadius: radius.lg, backgroundColor: colors.bgInverse, overflow: "hidden" },
+  placeholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.lg },
+  cameraText: { ...type.body, color: colors.bgCanvas, textAlign: "center" },
+  allow: { width: "auto", paddingHorizontal: spacing.lg, height: 40 },
+  flip: {
+    position: "absolute",
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(11, 58, 60, 0.55)",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
-    overflow: "hidden",
   },
-  frame: {
-    ...StyleSheet.absoluteFill,
-    margin: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: "rgba(255, 253, 249, 0.35)",
-  },
-  cameraText: { ...type.body, color: colors.bgCanvas },
   shutter: { width: 72, height: 72, borderRadius: radius.full, backgroundColor: colors.actionPrimary, alignItems: "center", justifyContent: "center" },
   shutterLabel: { ...type.caption, color: colors.textSecondary, marginTop: 6 },
 });

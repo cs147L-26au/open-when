@@ -12,7 +12,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="collections" />
       <Tabs.Screen name="friends" />
       <Tabs.Screen name="letters" />
-      <Tabs.Screen name="profile" />
+      <Tabs.Screen name="settings" />
     </Tabs>
   );
 }

@@ -10,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppBar } from "@/components/AppBar";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dropdown } from "@/components/Dropdown";
+import { FilterChips } from "@/components/FilterChips";
 import { InfoDialog } from "@/components/InfoDialog";
 import { Stampy } from "@/components/Stampy";
 import { SwipeToDeleteRow } from "@/components/SwipeToDeleteRow";
@@ -23,6 +24,17 @@ import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 const SORTS = ["Newest", "Oldest"] as const;
 type Sort = (typeof SORTS)[number];
 
+type ReceivedStatus = "all" | "ready" | "locked" | "opened";
+type SentStatus = "all" | "locked" | "opened" | "drafts";
+
+// Newest first by date; letters from the same day fall back to the exact time they were sent.
+function bySent(sort: Sort) {
+  return (a: SentLetter, b: SentLetter) => {
+    const diff = a.sentAt.localeCompare(b.sentAt) || (a.createdAt ?? 0) - (b.createdAt ?? 0);
+    return sort === "Newest" ? -diff : diff;
+  };
+}
+
 export default function LettersScreen() {
   const { letters, deleteLetter, sent, drafts, deleteSent, view, setView, highlightId, notice, showOnLetters } = useLetters();
   const { startNew, startEdit, resumeDraft } = useCompose();
@@ -30,6 +42,8 @@ export default function LettersScreen() {
   const [sort, setSort] = useState<Sort>("Newest");
   const [sentPerson, setSentPerson] = useState("All people");
   const [sentSort, setSentSort] = useState<Sort>("Newest");
+  const [status, setStatus] = useState<ReceivedStatus>("all");
+  const [sentStatus, setSentStatus] = useState<SentStatus>("all");
   const [pendingDelete, setPendingDelete] = useState<Letter | null>(null);
   const [pendingDeleteSent, setPendingDeleteSent] = useState<SentLetter | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -41,25 +55,42 @@ export default function LettersScreen() {
     [sent],
   );
 
+  const sentForPerson = useMemo(
+    () => (sentPerson === "All people" ? sent : sent.filter((l) => getFriend(l.toId)?.name === sentPerson)),
+    [sent, sentPerson],
+  );
+  const draftsForPerson = useMemo(
+    () => (sentPerson === "All people" ? drafts : drafts.filter((d) => getFriend(d.toId)?.name === sentPerson)),
+    [drafts, sentPerson],
+  );
   const shownSent = useMemo(() => {
-    const filtered = sentPerson === "All people" ? sent : sent.filter((l) => getFriend(l.toId)?.name === sentPerson);
-    return [...filtered].sort((a, b) =>
-      sentSort === "Newest" ? b.sentAt.localeCompare(a.sentAt) : a.sentAt.localeCompare(b.sentAt),
+    if (sentStatus === "drafts") return [];
+    const filtered = sentForPerson.filter(
+      (l) => sentStatus === "all" || (sentStatus === "opened" ? !!l.openedAt : !l.openedAt),
     );
-  }, [sent, sentPerson, sentSort]);
-  const shownDrafts = sentPerson === "All people" ? drafts : drafts.filter((d) => getFriend(d.toId)?.name === sentPerson);
+    return [...filtered].sort(bySent(sentSort));
+  }, [sentForPerson, sentStatus, sentSort]);
+  const shownDrafts = useMemo(() => {
+    if (sentStatus !== "all" && sentStatus !== "drafts") return [];
+    const diff = (a: SavedDraft, b: SavedDraft) => a.createdAt - b.createdAt;
+    return [...draftsForPerson].sort((a, b) => (sentSort === "Newest" ? -diff(a, b) : diff(a, b)));
+  }, [draftsForPerson, sentStatus, sentSort]);
 
   const newLetter = () => {
     startNew();
     router.push("/compose");
   };
 
+  const lettersForPerson = useMemo(
+    () => (person === "All people" ? letters : letters.filter((l) => l.from === person)),
+    [letters, person],
+  );
   const shown = useMemo(() => {
-    const filtered = person === "All people" ? letters : letters.filter((l) => l.from === person);
+    const filtered = lettersForPerson.filter((l) => status === "all" || l.status === status);
     return [...filtered].sort((a, b) =>
       sort === "Newest" ? b.receivedAt.localeCompare(a.receivedAt) : a.receivedAt.localeCompare(b.receivedAt),
     );
-  }, [letters, person, sort]);
+  }, [lettersForPerson, status, sort]);
 
   const openLetter = (letter: Letter) => {
     if (letter.status === "locked") {
@@ -112,6 +143,19 @@ export default function LettersScreen() {
                 <Dropdown label="Person" value={sentPerson} options={sentPeople} onChange={setSentPerson} />
                 <Dropdown label="Sort by" value={sentSort} options={SORTS} onChange={setSentSort} />
               </View>
+              <View style={styles.chips}>
+                <FilterChips
+                  label="Show"
+                  value={sentStatus}
+                  onChange={setSentStatus}
+                  options={[
+                    { value: "all", label: "All" },
+                    { value: "locked", label: "Locked", count: sentForPerson.filter((l) => !l.openedAt).length },
+                    { value: "opened", label: "Opened", count: sentForPerson.filter((l) => !!l.openedAt).length },
+                    { value: "drafts", label: "Drafts", count: draftsForPerson.length },
+                  ]}
+                />
+              </View>
               <View style={styles.list}>
                 {shownDrafts.length > 0 && <Text style={styles.section}>DRAFTS</Text>}
                 {shownDrafts.map((d) => (
@@ -124,9 +168,16 @@ export default function LettersScreen() {
                     }}
                   />
                 ))}
-                <Text style={styles.section}>SENT BY YOU</Text>
-                {shownSent.length === 0 ? (
-                  <Text style={styles.emptyMsg}>Nothing sent to {sentPerson} yet.</Text>
+                {sentStatus === "drafts" && shownDrafts.length === 0 && (
+                  <Text style={styles.filterEmpty}>No drafts{sentPerson === "All people" ? "" : ` to ${sentPerson}`}.</Text>
+                )}
+                {sentStatus !== "drafts" && <Text style={styles.section}>SENT BY YOU</Text>}
+                {sentStatus === "drafts" ? null : shownSent.length === 0 ? (
+                  <Text style={styles.filterEmpty}>
+                    {sentStatus === "all"
+                      ? `Nothing sent${sentPerson === "All people" ? "" : ` to ${sentPerson}`} yet.`
+                      : `No ${sentStatus} letters${sentPerson === "All people" ? "" : ` to ${sentPerson}`}.`}
+                  </Text>
                 ) : (
                   shownSent.map((l) => (
                     <SentCard
@@ -152,8 +203,26 @@ export default function LettersScreen() {
             <Dropdown label="Person" value={person} options={people} onChange={setPerson} />
             <Dropdown label="Sort by" value={sort} options={SORTS} onChange={setSort} />
           </View>
+          <View style={styles.chips}>
+            <FilterChips
+              label="Show"
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: "all", label: "All" },
+                { value: "ready", label: "Ready to open", count: lettersForPerson.filter((l) => l.status === "ready").length },
+                { value: "locked", label: "Locked", count: lettersForPerson.filter((l) => l.status === "locked").length },
+                { value: "opened", label: "Opened", count: lettersForPerson.filter((l) => l.status === "opened").length },
+              ]}
+            />
+          </View>
 
-          {shown.length === 0 ? (
+          {shown.length === 0 && lettersForPerson.length > 0 ? (
+            <Text style={[styles.filterEmpty, { paddingHorizontal: spacing.lg, marginTop: spacing.md }]}>
+              No {status === "ready" ? "letters ready to open" : `${status} letters`}
+              {person === "All people" ? "" : ` from ${person}`}.
+            </Text>
+          ) : shown.length === 0 ? (
             <View style={styles.empty}>
               <Stampy pose="sleeping" size={150} />
               <Text style={styles.hand}>Nothing new yet.</Text>
@@ -389,6 +458,8 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.xs },
   hand: { ...type.hand, color: colors.textAccent },
   emptyMsg: { ...type.body, color: colors.textPrimary, textAlign: "center" },
+  filterEmpty: { ...type.body, color: colors.textSecondary, paddingVertical: spacing.sm },
+  chips: { marginTop: spacing.sm, paddingHorizontal: spacing.lg },
   section: { ...type.overline, color: colors.textAccent, marginTop: spacing.xs, marginBottom: spacing.xs },
   card: {
     flexDirection: "row",

@@ -22,13 +22,17 @@ export default function EditTranscript() {
   return (
     <ComposeScaffold title="Edit transcript" footer={<Button label="Save transcript" onPress={save} disabled={!text.trim()} />}>
       <Text style={styles.body}>
-        Fix anything the transcript got wrong. {friend?.name ?? "Your friend"} sees it under your recording.
+        {draft.voice?.transcript
+          ? `Fix anything the transcript got wrong. ${friend?.name ?? "Your friend"} sees it under your recording.`
+          : `Type what you said. ${friend?.name ?? "Your friend"} sees it under your recording.`}
       </Text>
       <TextInput
         value={text}
         onChangeText={setText}
         multiline
         autoFocus
+        placeholder="What you said…"
+        placeholderTextColor={colors.textPlaceholder}
         textAlignVertical="top"
         style={styles.input}
         accessibilityLabel="Transcript"

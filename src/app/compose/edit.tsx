@@ -10,10 +10,11 @@ import { ChoiceChip } from "@/components/ChoiceChip";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { Dropdown } from "@/components/Dropdown";
 import { EditRecordingSheet } from "@/components/EditRecordingSheet";
-import { SamplePhoto } from "@/components/SamplePhoto";
+import { LetterPhoto } from "@/components/LetterPhoto";
 import { formatTime } from "@/components/Waveform";
-import { FRIENDS, getFriend, openWhenShort } from "@/data/compose";
+import { getFriend, openWhenShort } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
+import { useFriends } from "@/state/FriendsContext";
 import { useSendLetter } from "@/state/useSendLetter";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -26,6 +27,8 @@ export default function EditMessage() {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [recordingSheet, setRecordingSheet] = useState(false);
   const friend = getFriend(draft.toId);
+  const { friends } = useFriends();
+  const toOptions = [...friends.map((f) => f.id), ...(draft.toId && !friends.some((f) => f.id === draft.toId) ? [draft.toId] : [])];
 
   const leave = () => (isDirty ? setConfirmLeave(true) : router.back());
 
@@ -51,7 +54,7 @@ export default function EditMessage() {
         <Dropdown
           label="To"
           value={draft.toId ?? ""}
-          options={FRIENDS.map((f) => f.id)}
+          options={toOptions}
           getLabel={(id) => getFriend(id)?.name ?? id}
           placeholder="Choose a friend"
           containerStyle={{}}
@@ -89,7 +92,7 @@ export default function EditMessage() {
               </View>
             )}
             {draft.kind === "photo" && draft.photo && (
-              <SamplePhoto index={draft.photo.sample} style={[styles.preview, styles.photo]} />
+              <LetterPhoto photo={draft.photo} style={styles.photo} />
             )}
           </Pressable>
           <Button label={editLabel} variant="soft" onPress={editContent} style={{ marginTop: spacing.xs }} />
@@ -140,5 +143,5 @@ const styles = StyleSheet.create({
   miniBars: { flexDirection: "row", alignItems: "center", gap: 4, height: 48 },
   miniBar: { width: 4, borderRadius: 2, backgroundColor: colors.actionPrimary },
   duration: { ...type.h3, fontFamily: type.body.fontFamily, color: colors.textPrimary },
-  photo: { height: 120, padding: 0 },
+  photo: { height: 140 },
 });

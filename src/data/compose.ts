@@ -8,6 +8,8 @@ export const PROTOTYPE_TODAY = "2026-11-16";
 export type Friend = {
   id: string;
   name: string;
+  /** Shown as @username; also what Add friend searches. */
+  username: string;
   initials: string;
   /** Pronoun forms used in copy like "Opens when Maya's ring senses she's stressed". */
   subject: "she" | "he" | "they";
@@ -15,16 +17,22 @@ export type Friend = {
   possessive: "her" | "his" | "their";
 };
 
-export const FRIENDS: Friend[] = [
-  { id: "maya", name: "Maya", initials: "MA", subject: "she", object: "her", possessive: "her" },
-  { id: "brian", name: "Brian", initials: "BR", subject: "he", object: "him", possessive: "his" },
-  { id: "sammy", name: "Sammy", initials: "SA", subject: "they", object: "them", possessive: "their" },
-  { id: "pri", name: "Pri", initials: "PR", subject: "she", object: "her", possessive: "her" },
-  { id: "alex", name: "Alex", initials: "AL", subject: "they", object: "them", possessive: "their" },
+/**
+ * Everyone on Open When the prototype knows about. Who's actually your friend lives in
+ * FriendsContext (see INITIAL_FRIEND_IDS in data/friends.ts); getFriend still finds people
+ * you've removed so letters you already exchanged keep their names.
+ */
+export const PEOPLE: Friend[] = [
+  { id: "maya", name: "Maya", username: "maya", initials: "MA", subject: "she", object: "her", possessive: "her" },
+  { id: "pri", name: "Pri", username: "pri", initials: "PR", subject: "she", object: "her", possessive: "her" },
+  { id: "brian", name: "Brian", username: "brian", initials: "BR", subject: "he", object: "him", possessive: "his" },
+  { id: "sammy", name: "Sammy", username: "sammy", initials: "SA", subject: "they", object: "them", possessive: "their" },
+  { id: "alex", name: "Alex", username: "alex", initials: "AL", subject: "they", object: "them", possessive: "their" },
+  { id: "jordan", name: "Jordan", username: "jordan", initials: "JO", subject: "they", object: "them", possessive: "their" },
 ];
 
 export function getFriend(id: string | undefined): Friend | undefined {
-  return FRIENDS.find((f) => f.id === id);
+  return PEOPLE.find((f) => f.id === id);
 }
 
 export const MOODS = ["stressed", "sad", "lonely", "happy", "calm"] as const;
@@ -43,11 +51,14 @@ export type VoiceNote = {
   segments: VoiceSegment[];
   /** Total length of all segments. */
   seconds: number;
+  /** What was said. Filled in live by speech recognition, or typed by the sender. */
   transcript: string;
+  /** False when this build couldn't transcribe (Expo Go), so the review screen can explain. */
+  transcribed: boolean;
 };
 
-/** Index into the built-in sample photos (see components/SamplePhoto). */
-export type PhotoChoice = { sample: number };
+/** A photo taken with the camera or picked from the camera roll (local file URI). */
+export type PhotoChoice = { uri: string; width?: number; height?: number };
 
 /** Everything the composer collects. Drafts and the in-progress letter share this shape. */
 export type ComposeDraft = {
@@ -59,7 +70,7 @@ export type ComposeDraft = {
   photo?: PhotoChoice;
 };
 
-export type SavedDraft = ComposeDraft & { id: string; savedAt: string };
+export type SavedDraft = ComposeDraft & { id: string; savedAt: string; createdAt: number };
 
 export type SentLetter = {
   id: string;
@@ -70,6 +81,8 @@ export type SentLetter = {
   voice?: VoiceNote;
   photo?: PhotoChoice;
   sentAt: string;
+  /** Exact moment it was sent (ms). Breaks ties between letters sent on the same day when sorting. */
+  createdAt?: number;
   /** Set once the friend has opened it. Opened letters can't be edited or deleted. */
   openedAt?: string;
   /** Overrides the generated "open when" wording, for seeded letters. */
@@ -77,6 +90,7 @@ export type SentLetter = {
 };
 
 export const INITIAL_SENT: SentLetter[] = [
+  // Seeded so Sent has something to sort and filter before the tester sends their own.
   {
     id: "to-brian-miss-home",
     toId: "brian",
@@ -85,6 +99,7 @@ export const INITIAL_SENT: SentLetter[] = [
     kind: "text",
     text: "Remember the night we got lost driving back from the lake? Call me. I'll tell it wrong on purpose.",
     sentAt: "2026-10-20",
+    createdAt: Date.UTC(2026, 9, 20, 17),
     openedAt: "2026-10-28",
   },
 ];
@@ -141,14 +156,6 @@ export function moodLabel(friend: Friend, mood: Mood): string {
   if (friend.subject === "they") return `They feel ${mood}`;
   return `${friend.subject === "she" ? "She" : "He"} feels ${mood}`;
 }
-
-/** Wizard-of-Oz transcript for voice notes; testers can edit it. */
-export function sampleTranscript(friend: Friend): string {
-  return `Hey ${friend.name}, it's me. I know this first week feels huge. Take a breath, grab a coffee, and call me when you can. I want to hear everything.`;
-}
-
-/** Line added to the sample transcript when someone adds to a recording. */
-export const ADDED_TRANSCRIPT = "Oh, and one more thing: I'm so proud of you.";
 
 export function hasContent(d: ComposeDraft): boolean {
   return !!(d.toId || d.openWhen || d.text.trim() || d.voice || d.photo);

@@ -9,9 +9,10 @@ import { ChoiceChip } from "@/components/ChoiceChip";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { Dropdown } from "@/components/Dropdown";
 import { StampyLine } from "@/components/StampyLine";
-import { FRIENDS, getFriend, hasContent, openWhenSummary } from "@/data/compose";
+import { getFriend, hasContent, openWhenSummary } from "@/data/compose";
 import type { LetterKind } from "@/data/letters";
 import { useCompose } from "@/state/ComposeContext";
+import { useFriends } from "@/state/FriendsContext";
 import { useLetters } from "@/state/LettersContext";
 import { colors, spacing, type } from "@/theme/tokens";
 
@@ -27,6 +28,9 @@ export default function NewMessage() {
   const [toError, setToError] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const friend = getFriend(draft.toId);
+  const { friends } = useFriends();
+  // Your friends, plus whoever a resumed draft was already addressed to.
+  const toOptions = [...friends.map((f) => f.id), ...(draft.toId && !friends.some((f) => f.id === draft.toId) ? [draft.toId] : [])];
 
   const leave = () => {
     if (editingId || !hasContent(draft)) {
@@ -61,7 +65,7 @@ export default function NewMessage() {
 
   let say = "Pick a friend to get started.";
   if (toError) say = "Who's it for? Tap the To field.";
-  else if (friend && !draft.openWhen) say = `When should ${friend.name} open it?`;
+  else if (friend && !draft.openWhen) say = `Nice! Now, when should ${friend.name} open it?`;
   else if (friend && !draft.kind) say = "How do you want to say it?";
   else if (friend) say = "Ready when you are.";
 
@@ -77,7 +81,7 @@ export default function NewMessage() {
           <Dropdown
             label="To"
             value={draft.toId ?? ""}
-            options={FRIENDS.map((f) => f.id)}
+            options={toOptions}
             getLabel={(id) => getFriend(id)?.name ?? id}
             placeholder="Choose a friend"
             error={toError}

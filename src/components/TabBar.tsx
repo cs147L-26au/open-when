@@ -13,7 +13,7 @@ const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName
   collections: { label: "Collections", icon: "home-outline", iconActive: "home" },
   friends: { label: "Friends", icon: "heart-outline", iconActive: "heart" },
   letters: { label: "Letters", icon: "mail-outline", iconActive: "mail" },
-  profile: { label: "Profile", icon: "person-outline", iconActive: "person" },
+  settings: { label: "Settings", icon: "settings-outline", iconActive: "settings" },
 };
 
 // Custom tab bar matching the Figma "Tab bar" component: active tab gets a soft chestnut pill.

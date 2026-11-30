@@ -11,6 +11,8 @@ type Props = {
   /** Shows the small "HEADS UP" overline used for destructive actions in Figma. */
   overline?: string;
   onConfirm: () => void;
+  /** Red confirm button, for removing a friend or signing out. */
+  destructive?: boolean;
   onCancel: () => void;
 };
 
@@ -22,6 +24,7 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   overline = "HEADS UP",
   onConfirm,
+  destructive,
   onCancel,
 }: Props) {
   return (
@@ -45,7 +48,7 @@ export function ConfirmDialog({
             <Pressable
               onPress={onConfirm}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.btn, styles.confirm, pressed && { opacity: 0.85 }]}
+              style={({ pressed }) => [styles.btn, styles.confirm, destructive && { backgroundColor: colors.danger }, pressed && { opacity: 0.85 }]}
             >
               <Text style={[type.button, { color: colors.textOnAction }]}>{confirmLabel}</Text>
             </Pressable>
