@@ -39,5 +39,17 @@
       "distribution": "store",
       "autoIncrement": true
     }
+  },
+  "submit": {
+    "development-testflight": {
+      "ios": {
+        "ascAppId": "6836556125"
+      }
+    },
+    "beta": {
+      "ios": {
+        "ascAppId": "6836556125"
+      }
+    }
   }
 }

@@ -11,14 +11,26 @@
     "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "edu.stanford.cs147l.au2026.memento"
+      "bundleIdentifier": "edu.stanford.cs147l.au2026.memento",
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Open When turns your voice letters into text so your friends can read along.",
+        "NSMicrophoneUsageDescription": "Open When uses your microphone to record voice letters for your friends.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "edu.stanford.cs147l.au2026.memento"
+      "package": "edu.stanford.cs147l.au2026.memento",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.CAMERA"
+      ]
     },
     "plugins": [
       "expo-router",

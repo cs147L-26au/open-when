@@ -1,7 +1,7 @@
 // Moderate task: take a photo with the camera, or choose one from the camera roll.
 // The live preview and shutter use expo-camera; "Choose from photos" opens the system photo picker.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CameraView, useCameraPermissions } from "expo-camera";
+import type { CameraView as CameraViewType, PermissionResponse } from "expo-camera";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Animated, Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -12,19 +12,30 @@ import { RecipientHeader } from "@/components/RecipientHeader";
 import { StampyLine } from "@/components/StampyLine";
 import type { PhotoChoice } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
+import { getCamera } from "@/state/camera";
 import { pickFromCameraRoll } from "@/state/pickPhoto";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
+
+// If this build has no camera module (an older dev build), fall back to "Choose from photos" only.
+// getCamera() never changes while the app runs, so picking the hook here keeps the rules of hooks.
+const cameraLib = getCamera();
+const CAMERA_AVAILABLE = cameraLib != null;
+const CameraView = cameraLib?.CameraView;
+const NO_CAMERA = { granted: false, canAskAgain: false, status: "denied", expires: "never" } as PermissionResponse;
+const useCameraPermissions =
+  cameraLib?.useCameraPermissions ??
+  (() => [NO_CAMERA, async () => NO_CAMERA, async () => NO_CAMERA] as const);
 
 export default function TakePhoto() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const fromEdit = from === "edit";
   const { draft, update } = useCompose();
   const [permission, requestPermission] = useCameraPermissions();
-  const camera = useRef<CameraView>(null);
+  const camera = useRef<CameraViewType>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [facing, setFacing] = useState<"back" | "front">("back");
-  const [cameraError, setCameraError] = useState(false);
+  const [cameraError, setCameraError] = useState(!CAMERA_AVAILABLE);
   const [flash] = useState(() => new Animated.Value(0));
 
   const applyPhoto = (photo: PhotoChoice) => {
@@ -61,7 +72,7 @@ export default function TakePhoto() {
       <RecipientHeader toId={draft.toId} openWhen={draft.openWhen} />
 
       <View style={styles.camera}>
-        {granted ? (
+        {granted && CameraView ? (
           <>
             <CameraView
               ref={camera}
