@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AccountProvider } from "@/state/AccountContext";
+import { CollectionsProvider } from "@/state/CollectionsContext";
 import { ComposeProvider } from "@/state/ComposeContext";
 import { FriendsProvider } from "@/state/FriendsContext";
 import { LettersProvider } from "@/state/LettersContext";
@@ -41,40 +42,49 @@ export default function RootLayout() {
       <AccountProvider>
         <FriendsProvider>
           <LettersProvider>
-            <ComposeProvider>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.bgCanvas },
-                }}
-              >
-                <Stack.Screen name="index" options={{ animation: "fade" }} />
-                <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-                <Stack.Screen name="letter/[id]/index" options={{ animation: "slide_from_bottom" }} />
-                <Stack.Screen name="letter/[id]/listen" options={{ animation: "fade" }} />
+            <CollectionsProvider>
+              <ComposeProvider>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.bgCanvas },
+                  }}
+                >
+                  <Stack.Screen name="index" options={{ animation: "fade" }} />
+                  <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+                  <Stack.Screen name="letter/[id]/index" options={{ animation: "slide_from_bottom" }} />
+                  <Stack.Screen name="letter/[id]/listen" options={{ animation: "fade" }} />
 
-                {/* Moderate task: send an open when to a friend. */}
-                {/* No swipe-back on New message, so leaving always goes through "Leave this letter?". */}
-                <Stack.Screen name="compose/index" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
-                <Stack.Screen name="compose/edit" options={{ gestureEnabled: false }} />
-                <Stack.Screen name="compose/date" />
-                <Stack.Screen name="compose/mood" />
-                <Stack.Screen name="compose/text" />
-                <Stack.Screen name="compose/text-review" />
-                <Stack.Screen name="compose/voice" options={{ gestureEnabled: false }} />
-                <Stack.Screen name="compose/voice-review" />
-                <Stack.Screen name="compose/transcript" />
-                <Stack.Screen name="compose/photo" />
-                <Stack.Screen name="compose/photo-review" />
-                <Stack.Screen name="sealed/[id]" options={{ animation: "fade", gestureEnabled: false }} />
-                <Stack.Screen name="sent/[id]" />
+                  {/* Moderate task: send an open when to a friend. */}
+                  {/* No swipe-back on New message, so leaving always goes through "Leave this letter?". */}
+                  <Stack.Screen name="compose/index" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+                  <Stack.Screen name="compose/edit" options={{ gestureEnabled: false }} />
+                  <Stack.Screen name="compose/date" />
+                  <Stack.Screen name="compose/mood" />
+                  <Stack.Screen name="compose/text" />
+                  <Stack.Screen name="compose/text-review" />
+                  <Stack.Screen name="compose/voice" options={{ gestureEnabled: false }} />
+                  <Stack.Screen name="compose/voice-review" />
+                  <Stack.Screen name="compose/transcript" />
+                  <Stack.Screen name="compose/photo" />
+                  <Stack.Screen name="compose/photo-review" />
+                  <Stack.Screen name="sealed/[id]" options={{ animation: "fade", gestureEnabled: false }} />
+                  <Stack.Screen name="sent/[id]" />
 
-                {/* Friends flow: "Create a collection" from a friend's profile. */}
-                <Stack.Screen name="collections/new" />
-                {/* Settings flow: after signing out. */}
-                <Stack.Screen name="signed-out" options={{ animation: "fade", gestureEnabled: false }} />
-              </Stack>
-            </ComposeProvider>
+                  {/* Complex task: build and send a collection. Also opened from a friend's profile. */}
+                  <Stack.Screen name="collections/new" />
+                  <Stack.Screen name="collections/[id]/index" />
+                  {/* No swipe-back on Add message, so leaving always goes through "Discard this message?". */}
+                  <Stack.Screen name="collections/[id]/add" options={{ gestureEnabled: false }} />
+                  <Stack.Screen name="collections/[id]/edit" />
+                  <Stack.Screen name="collections/[id]/message/[messageId]" />
+                  <Stack.Screen name="collections/[id]/move" />
+                  <Stack.Screen name="collections/[id]/sent" options={{ animation: "fade", gestureEnabled: false }} />
+                  {/* Settings flow: after signing out. */}
+                  <Stack.Screen name="signed-out" options={{ animation: "fade", gestureEnabled: false }} />
+                </Stack>
+              </ComposeProvider>
+            </CollectionsProvider>
           </LettersProvider>
         </FriendsProvider>
       </AccountProvider>

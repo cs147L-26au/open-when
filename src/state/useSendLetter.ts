@@ -1,18 +1,28 @@
 import { router } from "expo-router";
 
+import { useCollections } from "@/state/CollectionsContext";
 import { useCompose } from "@/state/ComposeContext";
 import { useLetters } from "@/state/LettersContext";
 
-// Shared "Send" handler for the three review screens.
+// Shared "Send" handler for the three review screens and Edit message.
 // New letters go to Sealed and sent; edits to a sent letter go straight back to Sent.
+// In a collection, the message is added to (or saved in) the collection instead.
 export function useSendLetter() {
-  const { send, editingId } = useCompose();
+  const { send, editingId, target } = useCompose();
   const { showOnLetters } = useLetters();
+  const { showNotice } = useCollections();
+
+  let label = editingId ? "Save changes" : "Send";
+  if (target) label = target.messageId ? "Save changes" : "Add to collection";
+
   return {
-    label: editingId ? "Save changes" : "Send",
+    label,
     onSend: () => {
       const id = send();
-      if (editingId) {
+      if (target) {
+        showNotice(target.messageId ? "Changes saved" : "Added to collection");
+        router.dismissTo({ pathname: "/collections/[id]", params: { id: target.collectionId } });
+      } else if (editingId) {
         showOnLetters({ view: "Sent", highlightId: id, notice: "Changes saved" });
         router.dismissTo("/letters");
       } else {

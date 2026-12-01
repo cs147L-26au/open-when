@@ -11,7 +11,7 @@ import { useCompose } from "@/state/ComposeContext";
 import { colors, fonts, radius, spacing, type } from "@/theme/tokens";
 
 export default function WriteText() {
-  const { draft, update, editingId } = useCompose();
+  const { draft, update, isEditing } = useCompose();
   const [focused, setFocused] = useState(false);
   const [emptyError, setEmptyError] = useState(false);
   const friend = getFriend(draft.toId);
@@ -25,13 +25,13 @@ export default function WriteText() {
       return;
     }
     if (over > 0) return;
-    // Editing a sent letter: go back to Edit message; otherwise on to Review.
-    if (editingId) router.back();
+    // Editing a sent letter or a collection message: go back to Edit message; otherwise on to Review.
+    if (isEditing) router.back();
     else router.push("/compose/text-review");
   };
 
   return (
-    <ComposeScaffold title="Text message" footer={<Button label={editingId ? "Done" : "Review message"} onPress={review} />}>
+    <ComposeScaffold title="Text message" footer={<Button label={isEditing ? "Done" : "Review message"} onPress={review} />}>
       <RecipientHeader toId={draft.toId} openWhen={draft.openWhen} />
       <View style={[styles.box, focused && { borderColor: colors.borderAccent }, bad && { borderColor: colors.danger }]}>
         <TextInput

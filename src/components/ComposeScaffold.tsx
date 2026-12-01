@@ -11,6 +11,8 @@ type Props = {
   title: string;
   /** Defaults to router.back(). Pass null to hide the back button (e.g. Sealed and sent). */
   onBack?: (() => void) | null;
+  /** Right side of the app bar, e.g. the "…" options button on a collection. */
+  right?: ReactNode;
   /** Pinned under the scroll area: the screen's Continue / Send buttons. */
   footer?: ReactNode;
   /** Pinned just above the footer, e.g. the Stampy line. */
@@ -26,13 +28,13 @@ const APP_BAR_HEIGHT = 56;
 
 // Shared frame for the moderate-task screens: app bar with hairline, scrolling body,
 // and bottom actions that ride above the keyboard.
-export function ComposeScaffold({ title, onBack, footer, bottom, inTabs, overlay, children }: Props) {
+export function ComposeScaffold({ title, onBack, right, footer, bottom, inTabs, overlay, children }: Props) {
   const back = onBack === undefined ? () => router.back() : onBack ?? undefined;
   const insets = useSafeAreaInsets();
   return (
     <SafeAreaView style={styles.screen} edges={inTabs ? ["top"] : ["top", "bottom"]}>
       <StatusBar style="dark" />
-      <AppBar title={title} onBack={back} divider />
+      <AppBar title={title} onBack={back} right={right} divider />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}

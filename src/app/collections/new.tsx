@@ -1,64 +1,31 @@
-// New collection – from a friend's profile (Figma "New collection – from Maya's profile").
-// Building and sending collections is the complex task; this screen is the entry point.
+// Complex task, step 1: New collection (Figma "New collection", "– friend added", "– name added").
+// Opened from the Collections tab, a friend's profile (`to` preset), or Move message → "New collection…"
+// (`moveFrom` + `moveMessage`: the message moves into the new collection once it's made).
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
 
-import { Button } from "@/components/Button";
-import { ComposeScaffold } from "@/components/ComposeScaffold";
-import { InfoDialog } from "@/components/InfoDialog";
-import { StampyLine } from "@/components/StampyLine";
-import { TextField } from "@/components/TextField";
-import { getFriend } from "@/data/compose";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { CollectionForm } from "@/components/CollectionForm";
+import { useCollections } from "@/state/CollectionsContext";
 
 export default function NewCollection() {
-  const { to } = useLocalSearchParams<{ to?: string }>();
-  const person = getFriend(to);
-  const [name, setName] = useState("");
-  const [comingSoon, setComingSoon] = useState(false);
+  const { to, moveFrom, moveMessage } = useLocalSearchParams<{ to?: string; moveFrom?: string; moveMessage?: string }>();
+  const { createCollection, moveMessage: move, showNotice } = useCollections();
 
   return (
-    <ComposeScaffold
+    <CollectionForm
       title="New collection"
-      bottom={<StampyLine text="Big week ahead for them? Fill it with little surprises." />}
-      footer={<Button label="Create collection" disabled={!name.trim()} onPress={() => setComingSoon(true)} />}
-    >
-      <View style={{ gap: spacing.md }}>
-        <View>
-          <Text style={styles.label}>To</Text>
-          <View style={styles.readOnly} accessible accessibilityLabel={`To ${person?.name ?? ""}`}>
-            <Text style={styles.value}>{person?.name ?? "Choose a friend"}</Text>
-          </View>
-        </View>
-        <TextField label="Collection name" value={name} onChangeText={setName} placeholder="Name your collection" autoFocus />
-      </View>
-
-      <InfoDialog
-        visible={comingSoon}
-        overline="COMING NEXT"
-        title="Collections are on their way"
-        message={`Building and sending a collection for ${person?.name ?? "a friend"} is the complex task, coming in the next sprint.`}
-        buttonLabel="Okay"
-        onClose={() => {
-          setComingSoon(false);
-          router.back();
-        }}
-      />
-    </ComposeScaffold>
+      submitLabel="Create collection"
+      stampy="Big week ahead for them? Fill it with little surprises."
+      initialToId={to}
+      onSubmit={(toId, name) => {
+        const id = createCollection(toId, name);
+        if (moveFrom && moveMessage) {
+          move(moveFrom, moveMessage, id);
+          showNotice(`Moved to ${name}`);
+          router.dismissTo({ pathname: "/collections/[id]", params: { id: moveFrom } });
+          return;
+        }
+        router.replace({ pathname: "/collections/[id]", params: { id } });
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  label: { ...type.labelSmall, color: colors.textPrimary, marginBottom: 6 },
-  readOnly: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: colors.borderDefault,
-    borderRadius: radius.md,
-    backgroundColor: colors.bgSurface,
-    paddingHorizontal: spacing.md,
-    justifyContent: "center",
-  },
-  value: { ...type.bodyLarge, color: colors.textPrimary },
-});

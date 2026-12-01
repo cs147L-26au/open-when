@@ -38,7 +38,13 @@ export function getFriend(id: string | undefined): Friend | undefined {
 export const MOODS = ["stressed", "sad", "lonely", "happy", "calm"] as const;
 export type Mood = (typeof MOODS)[number];
 
-export type OpenWhen = { type: "date"; date: string } | { type: "mood"; mood: Mood };
+/**
+ * When a letter unlocks. Date letters open at `time` ("HH:MM", 24-hour) in the recipient's
+ * time zone; letters made before times existed have none and open at DEFAULT_TIME.
+ */
+export type OpenWhen = { type: "date"; date: string; time?: string } | { type: "mood"; mood: Mood };
+
+export const DEFAULT_TIME = "09:00";
 
 /** One continuous take. "Add to recording" appends another segment; playback runs them in order. */
 export type VoiceSegment = {
@@ -55,6 +61,8 @@ export type VoiceNote = {
   transcript: string;
   /** False when this build couldn't transcribe (Expo Go), so the review screen can explain. */
   transcribed: boolean;
+  /** When this version was saved. Changes on every redo or add, so players reload the new audio. */
+  recordedAt?: number;
 };
 
 /** A photo taken with the camera or picked from the camera roll (local file URI). */
@@ -130,25 +138,43 @@ export function longDate(iso: string): string {
   return `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
+/** "09:00" → { hour: 9, minute: 0, pm: false } (12-hour clock parts). */
+export function timeParts(time: string = DEFAULT_TIME): { hour: number; minute: number; pm: boolean } {
+  const [h, m] = time.split(":").map(Number);
+  return { hour: h % 12 || 12, minute: m, pm: h >= 12 };
+}
+
+/** 12-hour clock parts → "HH:MM" (24-hour). */
+export function toTime(hour: number, minute: number, pm: boolean): string {
+  const h = (hour % 12) + (pm ? 12 : 0);
+  return `${String(h).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** "18:30" → "6:30 PM" */
+export function timeLabel(time: string = DEFAULT_TIME): string {
+  const { hour, minute, pm } = timeParts(time);
+  return `${hour}:${String(minute).padStart(2, "0")} ${pm ? "PM" : "AM"}`;
+}
+
 // ---------- Copy ----------
 const be = (f: Friend) => (f.subject === "they" ? "they're" : `${f.subject}'s`);
 
 /** Line under the Open when buttons: "Opens when Maya's ring senses she's stressed". */
 export function openWhenSummary(friend: Friend, rule: OpenWhen): string {
-  if (rule.type === "date") return `Opens ${longDate(rule.date)} at 9:00 AM ${friend.possessive} time`;
+  if (rule.type === "date") return `Opens ${longDate(rule.date)} at ${timeLabel(rule.time)} ${friend.possessive} time`;
   return `Opens when ${friend.name}'s ring senses ${be(friend)} ${rule.mood}`;
 }
 
-/** Short version under "To Maya" and on letter cards: "Opens Fri, Nov 20" / "Opens when she's stressed". */
+/** Short version under "To Maya" and on letter cards: "Opens Fri, Nov 20 · 6:30 PM" / "Opens when she's stressed". */
 export function openWhenShort(friend: Friend, rule: OpenWhen, label?: string): string {
   if (label) return label;
-  if (rule.type === "date") return `Opens ${longDate(rule.date)}`;
+  if (rule.type === "date") return `Opens ${longDate(rule.date)} · ${timeLabel(rule.time)}`;
   return `Opens when ${be(friend)} ${rule.mood}`;
 }
 
 /** Line on the Sealed and sent screen. */
 export function openWhenSealed(friend: Friend, rule: OpenWhen): string {
-  if (rule.type === "date") return `Opens ${longDate(rule.date)} · 9:00 AM ${friend.possessive} time`;
+  if (rule.type === "date") return `Opens ${longDate(rule.date)} · ${timeLabel(rule.time)} ${friend.possessive} time`;
   return `Opens when ${friend.possessive} ring senses ${be(friend)} ${rule.mood}`;
 }
 

@@ -29,8 +29,8 @@ export default function ReviewVoice() {
       }
     >
       <RecipientHeader toId={draft.toId} openWhen={draft.openWhen} />
-      {/* key remounts the player when a new recording replaces the old one. */}
-      <VoicePlayer key={`${draft.voice.segments.length}-${draft.voice.seconds}`} voice={draft.voice} />
+      {/* The player reloads by itself when Redo or Add to recording replaces the audio. */}
+      <VoicePlayer voice={draft.voice} />
 
       <View style={styles.txHeader}>
         <Text style={styles.overline}>TRANSCRIPT</Text>

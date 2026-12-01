@@ -9,6 +9,9 @@ const BARS = [
   0.55, 0.85, 0.45, 0.65, 0.35, 0.5, 0.3, 0.2,
 ];
 
+/** Smaller set of bars for one-row previews (Edit message). Same shape as the big waveform. */
+export const MINI_BARS = [0.3, 0.5, 0.7, 0.45, 0.85, 0.6, 1, 0.75, 0.5, 0.9, 0.65, 0.8, 0.5, 0.95, 0.6, 0.4, 0.75, 0.55, 0.85, 0.45, 0.65, 0.35, 0.5, 0.3];
+
 type Props = {
   /** 0–1 share of the clip that has played. */
   progress: number;

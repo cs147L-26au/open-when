@@ -1,11 +1,14 @@
-// Moderate task: choose the day a letter unlocks. Hi-fi version of the Figma "Choose a date" preview.
+// Moderate task: choose the day and time a letter unlocks. Hi-fi version of the Figma "Choose a date" preview.
+// Tap a day, set the time underneath (in the recipient's time zone), then Done. Time starts at 9:00 AM.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
-import { fromISO, getFriend, longDate, MONTHS_LONG, PROTOTYPE_TODAY, toISO } from "@/data/compose";
+import { TimePicker } from "@/components/TimePicker";
+import { DEFAULT_TIME, fromISO, getFriend, longDate, MONTHS_LONG, PROTOTYPE_TODAY, timeLabel, toISO } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
 import { colors, spacing, type } from "@/theme/tokens";
 
@@ -14,7 +17,10 @@ const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 export default function ChooseDate() {
   const { draft, update } = useCompose();
   const today = fromISO(PROTOTYPE_TODAY);
-  const selected = draft.openWhen?.type === "date" ? draft.openWhen.date : undefined;
+  const current = draft.openWhen?.type === "date" ? draft.openWhen : undefined;
+  // Kept here until Done, so backing out leaves the letter's date and time as they were.
+  const [selected, setSelected] = useState<string | undefined>(current?.date);
+  const [time, setTime] = useState(current?.time ?? DEFAULT_TIME);
   const start = selected ? fromISO(selected) : today;
   const [month, setMonth] = useState(new Date(start.getFullYear(), start.getMonth(), 1));
   const friend = getFriend(draft.toId);
@@ -30,14 +36,26 @@ export default function ChooseDate() {
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(y, m, i + 1)),
   ];
 
-  const pick = (d: Date) => {
-    update({ openWhen: { type: "date", date: toISO(d) } });
-    // Short pause so people see their pick land before the screen closes.
-    setTimeout(() => router.back(), 200);
+  const done = () => {
+    if (!selected) return;
+    update({ openWhen: { type: "date", date: selected, time } });
+    router.back();
   };
 
+  const whose = friend ? `${friend.name}’s` : "their";
+
   return (
-    <ComposeScaffold title="Choose a date">
+    <ComposeScaffold
+      title="Choose a date"
+      footer={
+        <Button
+          label={selected ? `Opens ${longDate(selected)} · ${timeLabel(time)}` : "Pick a day"}
+          disabled={!selected}
+          onPress={done}
+          accessibilityHint="Saves this day and time"
+        />
+      }
+    >
       <View style={styles.header}>
         <Pressable
           onPress={() => setMonth(new Date(y, m - 1, 1))}
@@ -72,7 +90,7 @@ export default function ChooseDate() {
           return (
             <View key={i} style={styles.cell}>
               <Pressable
-                onPress={() => pick(d)}
+                onPress={() => setSelected(iso)}
                 disabled={past}
                 accessibilityRole="button"
                 accessibilityLabel={`${longDate(iso)}${past ? ", unavailable" : ""}`}
@@ -100,10 +118,13 @@ export default function ChooseDate() {
         })}
       </View>
 
-      <Text style={styles.caption}>
-        Today is {longDate(PROTOTYPE_TODAY)}. Pick any day after today.{"\n"}It unlocks at 9:00 AM in{" "}
-        {friend?.possessive ?? "their"} time zone.
+      <Text style={styles.caption}>Today is {longDate(PROTOTYPE_TODAY)}. Pick any day after today.</Text>
+
+      <Text style={styles.timeLabel} accessibilityRole="header">
+        Time
       </Text>
+      <TimePicker value={time} onChange={setTime} />
+      <Text style={styles.caption}>It unlocks at {timeLabel(time)} in {whose} time zone.</Text>
     </ComposeScaffold>
   );
 }
@@ -119,4 +140,5 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.actionPrimary, borderColor: colors.actionPrimary },
   dayText: { ...type.labelSmall, color: colors.textPrimary },
   caption: { ...type.caption, color: colors.textSecondary, textAlign: "center", marginTop: spacing.md },
+  timeLabel: { ...type.labelSmall, color: colors.textPrimary, marginTop: spacing.lg, marginBottom: spacing.xs },
 });

@@ -1,5 +1,6 @@
 // Moderate task: Edit message (Figma "Edit message", "Edit message (voice)", "Edit message (photo)").
-// Opened from a locked letter in Sent. Change who it's to, when it opens, or the message itself.
+// Opened from a locked letter in Sent, or from a message in a collection (complex task).
+// Change who it's to (not in a collection: that follows the collection), when it opens, or the message itself.
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
@@ -11,18 +12,15 @@ import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { Dropdown } from "@/components/Dropdown";
 import { EditRecordingSheet } from "@/components/EditRecordingSheet";
 import { LetterPhoto } from "@/components/LetterPhoto";
-import { formatTime } from "@/components/Waveform";
+import { VoicePlayer } from "@/components/VoicePlayer";
 import { getFriend, openWhenShort } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
 import { useFriends } from "@/state/FriendsContext";
 import { useSendLetter } from "@/state/useSendLetter";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
-// Static bars for the small voice preview (same shape as the big waveform).
-const MINI_BARS = [0.3, 0.5, 0.7, 0.45, 0.85, 0.6, 1, 0.75, 0.5, 0.9, 0.65, 0.8, 0.5, 0.95, 0.6, 0.4, 0.75, 0.55, 0.85, 0.45, 0.65, 0.35, 0.5, 0.3];
-
 export default function EditMessage() {
-  const { draft, update, isDirty } = useCompose();
+  const { draft, update, isDirty, target } = useCompose();
   const { onSend } = useSendLetter();
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [recordingSheet, setRecordingSheet] = useState(false);
@@ -51,16 +49,18 @@ export default function EditMessage() {
   return (
     <ComposeScaffold title="Edit message" onBack={leave} footer={<Button label="Save changes" onPress={onSend} />}>
       <View style={{ gap: spacing.md }}>
-        <Dropdown
-          label="To"
-          value={draft.toId ?? ""}
-          options={toOptions}
-          getLabel={(id) => getFriend(id)?.name ?? id}
-          placeholder="Choose a friend"
-          containerStyle={{}}
-          inline
-          onChange={(id) => update({ toId: id })}
-        />
+        {!target && (
+          <Dropdown
+            label="To"
+            value={draft.toId ?? ""}
+            options={toOptions}
+            getLabel={(id) => getFriend(id)?.name ?? id}
+            placeholder="Choose a friend"
+            containerStyle={{}}
+            inline
+            onChange={(id) => update({ toId: id })}
+          />
+        )}
 
         <View>
           <Text style={styles.label}>Open when…</Text>
@@ -73,22 +73,14 @@ export default function EditMessage() {
 
         <View>
           <Text style={styles.label}>Message</Text>
+          {/* Voice gets a real player (not a tap-to-edit preview) so you can hear a redo or add right away. */}
+          {draft.kind === "voice" && draft.voice && <VoicePlayer voice={draft.voice} compact />}
           <Pressable onPress={editContent} accessibilityRole="button" accessibilityLabel={editLabel}>
             {draft.kind === "text" && (
               <View style={styles.preview}>
                 <Text style={styles.previewText} numberOfLines={3}>
                   {draft.text}
                 </Text>
-              </View>
-            )}
-            {draft.kind === "voice" && draft.voice && (
-              <View style={[styles.preview, styles.voiceRow]}>
-                <View style={styles.miniBars}>
-                  {MINI_BARS.map((h, i) => (
-                    <View key={i} style={[styles.miniBar, { height: 48 * h }]} />
-                  ))}
-                </View>
-                <Text style={styles.duration}>{formatTime(draft.voice.seconds)}</Text>
               </View>
             )}
             {draft.kind === "photo" && draft.photo && (
@@ -107,7 +99,11 @@ export default function EditMessage() {
         visible={confirmLeave}
         overline="NOT SAVED"
         title="Discard your changes?"
-        message={`${friend?.name ?? "Your friend"} will still get the letter as you first sent it.`}
+        message={
+          target
+            ? "Your message stays the way it was before you started editing."
+            : `${friend?.name ?? "Your friend"} will still get the letter as you first sent it.`
+        }
         onDismiss={() => setConfirmLeave(false)}
         actions={[
           {
@@ -139,9 +135,5 @@ const styles = StyleSheet.create({
   summary: { ...type.labelSmall, color: colors.textAccent, marginTop: spacing.xs },
   preview: { backgroundColor: colors.bgSunken, borderRadius: radius.lg, padding: spacing.md },
   previewText: { ...type.bodyLarge, fontSize: 16, lineHeight: 24, color: colors.textPrimary },
-  voiceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 88 },
-  miniBars: { flexDirection: "row", alignItems: "center", gap: 4, height: 48 },
-  miniBar: { width: 4, borderRadius: 2, backgroundColor: colors.actionPrimary },
-  duration: { ...type.h3, fontFamily: type.body.fontFamily, color: colors.textPrimary },
   photo: { height: 140 },
 });

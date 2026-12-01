@@ -287,6 +287,7 @@ export default function RecordVoice() {
         seconds: Math.max(1, Math.round(total)),
         transcript: joinText(keepTranscript, transcript),
         transcribed: mode === "add" && existing ? existing.transcribed && transcribed : transcribed,
+        recordedAt: Date.now(),
       },
     });
     // Add and redo were opened from Review (or Edit message), so return there.

@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from "expo-audio";
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { formatTime, Waveform } from "@/components/Waveform";
+import { formatTime, MINI_BARS, Waveform } from "@/components/Waveform";
 import type { VoiceNote } from "@/data/compose";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 
@@ -12,7 +13,21 @@ import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 // Expo Go can be several takes; every take gets its own player, loaded up front, so the next
 // one starts the instant the last ends. If any take has no file (mic was off), the note plays
 // back silently on a timer so the flow still works in testing.
-export function VoicePlayer({ voice }: { voice: VoiceNote }) {
+//
+// Redo and Add to recording replace the audio, so the player starts over whenever the
+// recording changes: otherwise it would keep playing the old take.
+type Props = {
+  voice: VoiceNote;
+  /** One-row version (play button, small bars, time) for Edit message. */
+  compact?: boolean;
+};
+
+export function VoicePlayer({ voice, compact }: Props) {
+  const version = [voice.recordedAt ?? "", voice.seconds, ...voice.segments.map((s) => s.uri ?? `silent:${s.seconds}`)].join("|");
+  return <Player key={version} voice={voice} compact={compact} />;
+}
+
+function Player({ voice, compact }: Props) {
   const segments = voice.segments;
   const real = segments.length > 0 && segments.every((s) => !!s.uri);
   const duration = voice.seconds;
@@ -63,6 +78,15 @@ export function VoicePlayer({ voice }: { voice: VoiceNote }) {
     setPlaying(false);
   };
 
+  // Pause when another screen covers this one (e.g. Redo recording opens the recorder),
+  // so the old take doesn't keep playing into the microphone.
+  const pauseRef = useRef(() => {});
+  pauseRef.current = () => {
+    if (real) players[active.current]?.pause();
+    else stopSim();
+  };
+  useFocusEffect(useCallback(() => () => pauseRef.current(), []));
+
   const toggle = () => {
     setStarted(true);
     if (real) {
@@ -89,10 +113,38 @@ export function VoicePlayer({ voice }: { voice: VoiceNote }) {
     }, 100);
   };
 
+  const progress = duration > 0 ? Math.min(1, current / duration) : 0;
+
+  if (compact) {
+    const played = Math.round(progress * MINI_BARS.length);
+    return (
+      <View style={styles.compact}>
+        <Pressable
+          onPress={toggle}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={playing ? "Pause voice message" : "Play voice message"}
+          style={({ pressed }) => [styles.miniBtn, pressed && { transform: [{ scale: 0.94 }] }]}
+        >
+          <Ionicons name={playing ? "pause" : "play"} size={20} color={colors.textOnAction} style={!playing && { marginLeft: 2 }} />
+        </Pressable>
+        <View style={styles.miniBars} importantForAccessibility="no-hide-descendants">
+          {MINI_BARS.map((h, i) => (
+            <View
+              key={i}
+              style={[styles.miniBar, { height: 40 * h, backgroundColor: i < played || !started ? colors.actionPrimary : colors.actionDisabled }]}
+            />
+          ))}
+        </View>
+        <Text style={styles.miniTime}>{started ? `${formatTime(current)} / ${formatTime(duration)}` : formatTime(duration)}</Text>
+      </View>
+    );
+  }
+
   return (
     <View>
       <Waveform
-        progress={duration > 0 ? Math.min(1, current / duration) : 0}
+        progress={progress}
         showTime={started}
         currentSeconds={current}
         durationSeconds={duration}
@@ -125,4 +177,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   playLabel: { ...type.caption, color: colors.textSecondary, marginTop: 6 },
+  compact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    height: 88,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.bgSunken,
+    borderRadius: radius.lg,
+  },
+  miniBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    backgroundColor: colors.actionPrimary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  miniBars: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 40 },
+  miniBar: { width: 3, borderRadius: 2 },
+  miniTime: { ...type.labelSmall, color: colors.textPrimary, minWidth: 40, textAlign: "right" },
 });
