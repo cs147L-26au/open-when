@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppBar } from "@/components/AppBar";
 import { Button } from "@/components/Button";
-import { Stampy } from "@/components/Stampy";
+import { PostalTruck } from "@/components/PostalTruck";
 import { getFriend } from "@/data/compose";
 import { useCollections } from "@/state/CollectionsContext";
 import { colors, spacing, type } from "@/theme/tokens";
@@ -21,7 +21,7 @@ export default function CollectionSent() {
   const backToCollections = () => router.dismissTo("/collections");
 
   useEffect(() => {
-    // Stampy pops in holding the sealed collection.
+    // Stampy pops in on the mail truck, off to deliver the collection.
     Animated.timing(pop, { toValue: 1, duration: 600, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
     // Nothing to go back to: the collection is already sent. Android back goes to Collections instead.
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -41,7 +41,7 @@ export default function CollectionSent() {
       <AppBar title="Sent" divider />
       <View style={styles.content}>
         <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
-          <Stampy pose="love" size={150} />
+          <PostalTruck />
         </Animated.View>
         <Text style={styles.title} accessibilityRole="header">
           Collection sent!
