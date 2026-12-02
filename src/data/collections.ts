@@ -1,6 +1,6 @@
 // Data for the complex task: build and send a collection of "open when" messages
 // (Figma "Complex task: build and send a collection"). Hard-coded like the other data files.
-import { Friend, fromISO, OpenWhen, PhotoChoice, PROTOTYPE_TODAY, timeLabel, VoiceNote } from "@/data/compose";
+import { fromISO, OpenWhen, PhotoChoice, PROTOTYPE_TODAY, timeLabel, VoiceNote } from "@/data/compose";
 import type { LetterKind } from "@/data/letters";
 
 /** One message inside a collection. It goes to the collection's recipient. */
@@ -31,7 +31,7 @@ export const INITIAL_COLLECTIONS: Collection[] = [
   {
     id: "sammy-home",
     toId: "sammy",
-    name: "Home",
+    name: "Feelings of home",
     sentAt: "2026-10-30",
     createdAt: Date.UTC(2026, 9, 30, 17),
     messages: [
@@ -61,7 +61,7 @@ export const INITIAL_COLLECTIONS: Collection[] = [
   {
     id: "brian-support",
     toId: "brian",
-    name: "Support",
+    name: "Support for tough times",
     sentAt: "2026-10-22",
     createdAt: Date.UTC(2026, 9, 22, 17),
     messages: [
@@ -119,11 +119,10 @@ export function messagePreview(m: CollectionMessage): string {
   return "Photo";
 }
 
-/** "opens in 4 days (Nov 20, 6:30 PM)", "opens tomorrow (Nov 17, 9:00 AM)", "opens when she's stressed". */
-export function opensIn(friend: Friend, rule: OpenWhen): string {
+/** "opens in 4 days (Nov 20, 6:30 PM)", "opens tomorrow (Nov 17, 9:00 AM)", "opens when they're stressed". */
+export function opensIn(rule: OpenWhen): string {
   if (rule.type === "mood") {
-    const be = friend.subject === "they" ? "they're" : `${friend.subject}'s`;
-    return `opens when ${be} ${rule.mood}`;
+    return `opens when they're ${rule.mood}`;
   }
   const d = fromISO(rule.date);
   const days = Math.round((d.getTime() - fromISO(PROTOTYPE_TODAY).getTime()) / DAY_MS);
@@ -135,6 +134,6 @@ export function opensIn(friend: Friend, rule: OpenWhen): string {
 }
 
 /** Second line of a message row: "Text · opens in 4 days (Nov 20)", or "Text · opened" once it has been. */
-export function messageDetail(friend: Friend, m: CollectionMessage): string {
-  return `${KIND_LABEL[m.kind]} · ${m.openedAt ? "opened" : opensIn(friend, m.openWhen)}`;
+export function messageDetail(m: CollectionMessage): string {
+  return `${KIND_LABEL[m.kind]} · ${m.openedAt ? "opened" : opensIn(m.openWhen)}`;
 }

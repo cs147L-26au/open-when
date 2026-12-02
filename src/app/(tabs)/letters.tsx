@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppBar } from "@/components/AppBar";
+import { Avatar } from "@/components/Avatar";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dropdown } from "@/components/Dropdown";
 import { FilterChips } from "@/components/FilterChips";
@@ -150,9 +151,9 @@ export default function LettersScreen() {
                   onChange={setSentStatus}
                   options={[
                     { value: "all", label: "All" },
-                    { value: "locked", label: "Locked", count: sentForPerson.filter((l) => !l.openedAt).length },
-                    { value: "opened", label: "Opened", count: sentForPerson.filter((l) => !!l.openedAt).length },
-                    { value: "drafts", label: "Drafts", count: draftsForPerson.length },
+                    { value: "locked", label: "Locked" },
+                    { value: "opened", label: "Opened" },
+                    { value: "drafts", label: "Drafts" },
                   ]}
                 />
               </View>
@@ -210,16 +211,16 @@ export default function LettersScreen() {
               onChange={setStatus}
               options={[
                 { value: "all", label: "All" },
-                { value: "ready", label: "Ready to open", count: lettersForPerson.filter((l) => l.status === "ready").length },
-                { value: "locked", label: "Locked", count: lettersForPerson.filter((l) => l.status === "locked").length },
-                { value: "opened", label: "Opened", count: lettersForPerson.filter((l) => l.status === "opened").length },
+                { value: "ready", label: "Unopened" },
+                { value: "opened", label: "Opened" },
+                { value: "locked", label: "Locked" },
               ]}
             />
           </View>
 
           {shown.length === 0 && lettersForPerson.length > 0 ? (
             <Text style={[styles.filterEmpty, { paddingHorizontal: spacing.lg, marginTop: spacing.md }]}>
-              No {status === "ready" ? "letters ready to open" : `${status} letters`}
+              No {status === "ready" ? "unopened letters" : `${status} letters`}
               {person === "All people" ? "" : ` from ${person}`}.
             </Text>
           ) : shown.length === 0 ? (
@@ -320,12 +321,10 @@ function LetterRow({ letter, onPress }: { letter: Letter; onPress: () => void })
       accessibilityRole="button"
       accessibilityLabel={`${letter.from}, ${statusLine(letter)}, ${shortDate(letter.receivedAt)}${unread ? ", unopened" : ""}`}
     >
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{letter.initials}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
+      <Avatar initials={letter.initials} source={getFriend(letter.fromId)?.avatar} size={40} />
+      <View style={styles.rowText}>
         <View style={styles.rowTop}>
-          <Text style={styles.name}>{letter.from}</Text>
+          <Text style={styles.name} numberOfLines={1}>{letter.from}</Text>
           <Text style={styles.date}>{shortDate(letter.receivedAt)}</Text>
         </View>
         <View style={styles.rowTop}>
@@ -354,7 +353,7 @@ function SentCard({
 }) {
   const friend = getFriend(letter.toId);
   if (!friend) return null;
-  const when = openWhenShort(friend, letter.openWhen, letter.label);
+  const when = openWhenShort(letter.openWhen, letter.label);
   const status = letter.openedAt
     ? `${when} · opened ${shortDate(letter.openedAt)}`
     : `Locked · ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
@@ -383,7 +382,7 @@ function SentCard({
 
 function DraftCard({ draft, onPress }: { draft: SavedDraft; onPress: () => void }) {
   const friend = getFriend(draft.toId);
-  const when = friend && draft.openWhen ? openWhenShort(friend, draft.openWhen) : "No open time yet";
+  const when = friend && draft.openWhen ? openWhenShort(draft.openWhen) : "No open time yet";
   return (
     <Pressable
       onPress={onPress}
@@ -437,22 +436,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     paddingVertical: spacing.sm,
+    paddingRight: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderDefault,
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.accentPistachio,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { ...type.labelSmall, color: colors.textPrimary },
+  rowText: { flex: 1, minWidth: 0 },
   rowTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.xs },
-  name: { ...type.h3, fontSize: 16, color: colors.textPrimary },
-  date: { ...type.caption, color: colors.textSecondary },
-  sub: { ...type.body, color: colors.textSecondary, flex: 1 },
+  name: { ...type.h3, fontSize: 16, color: colors.textPrimary, flexShrink: 1 },
+  date: { ...type.caption, color: colors.textSecondary, flexShrink: 0, minWidth: 48, textAlign: "right" },
+  sub: { ...type.body, color: colors.textSecondary, flex: 1, minWidth: 0 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.actionPrimary },
   hint: { ...type.caption, color: colors.textSecondary, textAlign: "center", marginTop: spacing.md },
   empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.xs },

@@ -41,7 +41,7 @@ export default function RequestSent() {
       </Text>
       <View style={[styles.card, shadows.soft]}>
         <View style={styles.person}>
-          <Avatar initials={person.initials} />
+          <Avatar initials={person.initials} source={person.avatar} />
           <View>
             <Text style={styles.name}>{person.name}</Text>
             <Text style={styles.handle}>@{person.username}</Text>

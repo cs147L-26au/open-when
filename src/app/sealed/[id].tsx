@@ -66,7 +66,7 @@ export default function SealedAndSent() {
 
         <View style={styles.unlock}>
           <Ionicons name="lock-closed-outline" size={20} color={colors.textLink} />
-          <Text style={styles.unlockText}>{openWhenSealed(friend, letter.openWhen)}</Text>
+          <Text style={styles.unlockText}>{openWhenSealed(letter.openWhen)}</Text>
         </View>
       </View>
       <View style={styles.cta}>

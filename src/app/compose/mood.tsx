@@ -20,14 +20,12 @@ export default function ChooseMood() {
     setTimeout(() => router.back(), 200);
   };
 
-  const Possessive = friend.possessive.charAt(0).toUpperCase() + friend.possessive.slice(1);
-
   return (
     <ComposeScaffold title="Choose a mood">
       <Text style={styles.title} accessibilityRole="header">
-        When should {friend.name}’s ring alert {friend.object}?
+        When should {friend.name}’s ring alert them?
       </Text>
-      <Text style={styles.body}>{Possessive} Open When ring unlocks this message when it senses this feeling.</Text>
+      <Text style={styles.body}>Their Open When ring unlocks this message when it senses this feeling.</Text>
       {MOODS.map((mood) => {
         const on = mood === selected;
         return (
@@ -38,7 +36,7 @@ export default function ChooseMood() {
             accessibilityState={{ selected: on }}
             style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && { backgroundColor: colors.bgSunken }]}
           >
-            <Text style={styles.optionText}>{moodLabel(friend, mood)}</Text>
+            <Text style={styles.optionText}>{moodLabel(mood)}</Text>
             {on ? (
               <Ionicons name="checkmark" size={22} color={colors.bgInverse} />
             ) : (

@@ -4,6 +4,7 @@
 export type Account = {
   displayName: string;
   username: string;
+  photoUri?: string;
 };
 
 export type NotificationPrefs = {

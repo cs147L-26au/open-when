@@ -77,7 +77,7 @@ export default function ViewCollectionMessage() {
         <Text style={styles.statusText}>{status}</Text>
       </View>
 
-      {message.kind === "text" && <LetterCard overline={openWhenShort(friend, message.openWhen)} text={message.text ?? ""} />}
+      {message.kind === "text" && <LetterCard overline={openWhenShort(message.openWhen)} text={message.text ?? ""} />}
       {message.kind === "voice" && message.voice && (
         <>
           <VoicePlayer voice={message.voice} />

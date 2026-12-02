@@ -5,10 +5,12 @@ import { ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
+import { Avatar } from "@/components/Avatar";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { IconBadge } from "@/components/IconBadge";
 import { Toast } from "@/components/Toast";
+import { initialsFor } from "@/data/account";
 import { useAccount } from "@/state/AccountContext";
 import { useLetters } from "@/state/LettersContext";
 import { useResetDemo } from "@/state/useResetDemo";
@@ -55,7 +57,7 @@ export default function SettingsScreen() {
     >
       <SettingsCard onPress={() => router.push("/settings/profile")} label={`Profile, @${account.username}`}>
         <View style={styles.wideRow}>
-          <IconBadge icon="person-outline" />
+          <Avatar initials={initialsFor(account.displayName)} source={account.photoUri ? { uri: account.photoUri } : undefined} />
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>Profile</Text>
             <Text style={styles.cardSub}>@{account.username}</Text>

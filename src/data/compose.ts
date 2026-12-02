@@ -1,6 +1,7 @@
 // Data for the moderate task: sending an "open when" letter to a friend.
 // Hard-coded for the hi-fi prototype (no backend yet), same as data/letters.ts.
 import type { LetterKind } from "@/data/letters";
+import type { ImageSourcePropType } from "react-native";
 
 /** "Wizard of Oz": the prototype always thinks today is the user's first day (Mon, Nov 16, 2026). */
 export const PROTOTYPE_TODAY = "2026-11-16";
@@ -11,10 +12,7 @@ export type Friend = {
   /** Shown as @username; also what Add friend searches. */
   username: string;
   initials: string;
-  /** Pronoun forms used in copy like "Opens when Maya's ring senses she's stressed". */
-  subject: "she" | "he" | "they";
-  object: "her" | "him" | "them";
-  possessive: "her" | "his" | "their";
+  avatar?: ImageSourcePropType;
 };
 
 /**
@@ -23,12 +21,13 @@ export type Friend = {
  * you've removed so letters you already exchanged keep their names.
  */
 export const PEOPLE: Friend[] = [
-  { id: "maya", name: "Maya", username: "maya", initials: "MA", subject: "she", object: "her", possessive: "her" },
-  { id: "pri", name: "Pri", username: "pri", initials: "PR", subject: "she", object: "her", possessive: "her" },
-  { id: "brian", name: "Brian", username: "brian", initials: "BR", subject: "he", object: "him", possessive: "his" },
-  { id: "sammy", name: "Sammy", username: "sammy", initials: "SA", subject: "they", object: "them", possessive: "their" },
-  { id: "alex", name: "Alex", username: "alex", initials: "AL", subject: "they", object: "them", possessive: "their" },
-  { id: "jordan", name: "Jordan", username: "jordan", initials: "JO", subject: "they", object: "them", possessive: "their" },
+  { id: "maya", avatar: require("../../assets/avatars/maya.png"), name: "Maya", username: "maya", initials: "MA" },
+  { id: "pri", avatar: require("../../assets/avatars/pri.png"), name: "Pri", username: "pri", initials: "PR" },
+  { id: "brian", avatar: require("../../assets/avatars/brian.png"), name: "Brian", username: "brian", initials: "BR" },
+  { id: "sammy", avatar: require("../../assets/avatars/sammy.png"), name: "Sammy", username: "sammy", initials: "SA" },
+  { id: "alex", avatar: require("../../assets/avatars/alex.png"), name: "Alex", username: "alex", initials: "AL" },
+  { id: "jordan", avatar: require("../../assets/avatars/jordan.png"), name: "Jordan", username: "jordan", initials: "JO" },
+  { id: "riley", avatar: require("../../assets/avatars/riley.png"), name: "Riley", username: "riley", initials: "RI" },
 ];
 
 export function getFriend(id: string | undefined): Friend | undefined {
@@ -157,30 +156,29 @@ export function timeLabel(time: string = DEFAULT_TIME): string {
 }
 
 // ---------- Copy ----------
-const be = (f: Friend) => (f.subject === "they" ? "they're" : `${f.subject}'s`);
+// App-generated copy always uses they/them/their for every recipient.
 
-/** Line under the Open when buttons: "Opens when Maya's ring senses she's stressed". */
+/** Line under the Open when buttons: "Opens when Maya's ring senses they're stressed". */
 export function openWhenSummary(friend: Friend, rule: OpenWhen): string {
-  if (rule.type === "date") return `Opens ${longDate(rule.date)} at ${timeLabel(rule.time)} ${friend.possessive} time`;
-  return `Opens when ${friend.name}'s ring senses ${be(friend)} ${rule.mood}`;
+  if (rule.type === "date") return `Opens ${longDate(rule.date)} at ${timeLabel(rule.time)} their time`;
+  return `Opens when ${friend.name}'s ring senses they're ${rule.mood}`;
 }
 
-/** Short version under "To Maya" and on letter cards: "Opens Fri, Nov 20 · 6:30 PM" / "Opens when she's stressed". */
-export function openWhenShort(friend: Friend, rule: OpenWhen, label?: string): string {
+/** Short version under "To Maya" and on letter cards: "Opens Fri, Nov 20 · 6:30 PM" / "Opens when they're stressed". */
+export function openWhenShort(rule: OpenWhen, label?: string): string {
   if (label) return label;
   if (rule.type === "date") return `Opens ${longDate(rule.date)} · ${timeLabel(rule.time)}`;
-  return `Opens when ${be(friend)} ${rule.mood}`;
+  return `Opens when they're ${rule.mood}`;
 }
 
 /** Line on the Sealed and sent screen. */
-export function openWhenSealed(friend: Friend, rule: OpenWhen): string {
-  if (rule.type === "date") return `Opens ${longDate(rule.date)} · ${timeLabel(rule.time)} ${friend.possessive} time`;
-  return `Opens when ${friend.possessive} ring senses ${be(friend)} ${rule.mood}`;
+export function openWhenSealed(rule: OpenWhen): string {
+  if (rule.type === "date") return `Opens ${longDate(rule.date)} · ${timeLabel(rule.time)} their time`;
+  return `Opens when their ring senses they're ${rule.mood}`;
 }
 
-export function moodLabel(friend: Friend, mood: Mood): string {
-  if (friend.subject === "they") return `They feel ${mood}`;
-  return `${friend.subject === "she" ? "She" : "He"} feels ${mood}`;
+export function moodLabel(mood: Mood): string {
+  return `They feel ${mood}`;
 }
 
 export function hasContent(d: ComposeDraft): boolean {

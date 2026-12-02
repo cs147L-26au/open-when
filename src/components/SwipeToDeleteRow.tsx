@@ -17,6 +17,12 @@ type Props = {
 export function SwipeToDeleteRow({ children, onDelete, accessibilityLabel }: Props) {
   const x = useRef(new Animated.Value(0)).current;
   const open = useRef(false);
+  // Keep the hidden action from bleeding through fractional pixel edges when closed.
+  const actionOpacity = x.interpolate({
+    inputRange: [-8, 0],
+    outputRange: [1, 0],
+    extrapolate: "clamp",
+  });
 
   const snap = (toOpen: boolean) => {
     open.current = toOpen;
@@ -45,7 +51,7 @@ export function SwipeToDeleteRow({ children, onDelete, accessibilityLabel }: Pro
       onAccessibilityAction={(e) => e.nativeEvent.actionName === "delete" && onDelete()}
       accessibilityLabel={accessibilityLabel}
     >
-      <View style={styles.actionArea}>
+      <Animated.View style={[styles.actionArea, { opacity: actionOpacity }]}>
         <Pressable
           onPress={() => {
             snap(false);
@@ -58,7 +64,7 @@ export function SwipeToDeleteRow({ children, onDelete, accessibilityLabel }: Pro
           <Ionicons name="trash-outline" size={20} color={colors.textOnAction} />
           <Text style={styles.actionText}>Delete</Text>
         </Pressable>
-      </View>
+      </Animated.View>
       <Animated.View style={{ transform: [{ translateX: x }], backgroundColor: colors.bgCanvas }} {...pan.panHandlers}>
         {children}
       </Animated.View>

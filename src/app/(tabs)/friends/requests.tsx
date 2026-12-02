@@ -1,5 +1,6 @@
 // Friend requests – Received / Sent.
-import { router, useLocalSearchParams } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -7,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { IconBadge } from "@/components/IconBadge";
+import { Toast } from "@/components/Toast";
 import type { Friend } from "@/data/compose";
 import { useFriends } from "@/state/FriendsContext";
 import { useLetters } from "@/state/LettersContext";
@@ -18,39 +20,12 @@ export default function FriendRequests() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab === "sent" ? "Sent" : "Received");
   const { incoming, outgoing, acceptRequest, declineRequest, cancelRequest } = useFriends();
-  const { showNotice } = useLetters();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  // Accept / Decline act on the request you tapped, or the first one.
-  const selected = incoming.find((r) => r.id === selectedId) ?? incoming[0];
-
-  const footer =
-    tab === "Received" && selected ? (
-      <>
-        <Button
-          label="Accept"
-          onPress={() => {
-            acceptRequest(selected.id);
-            showNotice(`You and ${selected.name} are now friends`);
-            router.back();
-          }}
-        />
-        <Button
-          label="Decline"
-          variant="secondary"
-          onPress={() => {
-            declineRequest(selected.id);
-            showNotice(`Request from ${selected.name} declined`);
-            setSelectedId(null);
-          }}
-        />
-      </>
-    ) : undefined;
+  const { notice, showNotice } = useLetters();
 
   const list = tab === "Received" ? incoming : outgoing;
 
   return (
-    <ComposeScaffold title="Friend requests" inTabs footer={footer}>
+    <ComposeScaffold title="Friend requests" inTabs overlay={<Toast message={notice} />}>
       <View style={styles.segment} accessibilityRole="tablist">
         {(["Received", "Sent"] as const).map((t) => (
           <Pressable
@@ -80,22 +55,19 @@ export default function FriendRequests() {
           <RequestCard
             key={p.id}
             person={p}
-            note={tab === "Received" ? "Wants to exchange letters with you." : `Waiting for ${p.name} to accept.`}
-            selected={tab === "Received" && incoming.length > 1 && selected?.id === p.id}
-            onPress={tab === "Received" ? () => setSelectedId(p.id) : undefined}
-            action={
-              tab === "Sent" ? (
-                <Button
-                  label="Cancel request"
-                  variant="text"
-                  style={{ height: 40, alignSelf: "flex-start", paddingHorizontal: 0 }}
-                  onPress={() => {
-                    cancelRequest(p.id);
-                    showNotice(`Request to ${p.name} canceled`);
-                  }}
-                />
-              ) : undefined
-            }
+            note={tab === "Sent" ? `Waiting for ${p.name} to accept.` : undefined}
+            onAccept={tab === "Received" ? () => {
+              acceptRequest(p.id);
+              showNotice(`You and ${p.name} are now friends`);
+            } : undefined}
+            onDecline={tab === "Received" ? () => {
+              declineRequest(p.id);
+              showNotice(`Request from ${p.name} declined`);
+            } : undefined}
+            onCancel={tab === "Sent" ? () => {
+              cancelRequest(p.id);
+              showNotice(`Request to ${p.name} canceled`);
+            } : undefined}
           />
         ))
       )}
@@ -106,33 +78,65 @@ export default function FriendRequests() {
 function RequestCard({
   person,
   note,
-  selected,
-  onPress,
-  action,
+  onAccept,
+  onDecline,
+  onCancel,
 }: {
   person: Friend;
-  note: string;
-  selected?: boolean;
-  onPress?: () => void;
-  action?: React.ReactNode;
+  note?: string;
+  onAccept?: () => void;
+  onDecline?: () => void;
+  onCancel?: () => void;
 }) {
+  return (
+    <View style={[styles.card, shadows.soft]}>
+      <View style={styles.cardHeader}>
+        <View style={styles.person}>
+          <Avatar initials={person.initials} source={person.avatar} />
+          <View style={styles.identity}>
+            <Text style={styles.name} numberOfLines={1}>{person.name}</Text>
+            <Text style={styles.handle} numberOfLines={1}>@{person.username}</Text>
+          </View>
+        </View>
+        {onAccept && onDecline && (
+          <View style={styles.actions}>
+            <RequestAction action="decline" name={person.name} onPress={onDecline} />
+            <RequestAction action="accept" name={person.name} onPress={onAccept} />
+          </View>
+        )}
+      </View>
+      {note && <Text style={styles.note}>{note}</Text>}
+      {onCancel && (
+        <Button
+          label="Cancel request"
+          variant="text"
+          style={{ height: 40, alignSelf: "flex-start", paddingHorizontal: 0 }}
+          onPress={onCancel}
+        />
+      )}
+    </View>
+  );
+}
+
+function RequestAction({ action, name, onPress }: { action: "accept" | "decline"; name: string; onPress: () => void }) {
+  const accept = action === "accept";
   return (
     <Pressable
       onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityState={{ selected }}
-      style={[styles.card, shadows.soft, selected && { borderColor: colors.borderAccent }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${accept ? "Accept" : "Decline"} friend request from ${name}`}
+      style={({ pressed }) => [
+        styles.requestAction,
+        accept && styles.acceptAction,
+        pressed && { backgroundColor: accept ? colors.actionSoft : colors.bgSunken },
+      ]}
     >
-      <View style={styles.person}>
-        <Avatar initials={person.initials} />
-        <View>
-          <Text style={styles.name}>{person.name}</Text>
-          <Text style={styles.handle}>@{person.username}</Text>
-        </View>
-      </View>
-      <Text style={styles.note}>{note}</Text>
-      {action}
+      <Ionicons
+        name={accept ? "checkmark" : "close"}
+        size={24}
+        color={accept ? colors.textLink : colors.textSecondary}
+        accessible={false}
+      />
     </Pressable>
   );
 }
@@ -150,7 +154,20 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.xs,
   },
-  person: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  person: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  identity: { flex: 1, minWidth: 0 },
+  actions: { flexDirection: "row", gap: spacing.xs },
+  requestAction: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  acceptAction: { borderColor: colors.textLink },
   name: { ...type.h3, fontSize: 16, color: colors.textPrimary },
   handle: { ...type.caption, color: colors.textSecondary },
   note: { ...type.body, color: colors.textSecondary },

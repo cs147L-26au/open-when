@@ -11,8 +11,9 @@ import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { StampyLine } from "@/components/StampyLine";
 import { Toast } from "@/components/Toast";
-import { Collection, CollectionMessage, collectionOverline, messageDetail, messagePreview } from "@/data/collections";
-import { Friend, getFriend } from "@/data/compose";
+import { Collection, CollectionMessage, collectionOverline } from "@/data/collections";
+import { getFriend, openWhenShort } from "@/data/compose";
+import { shortDate } from "@/data/letters";
 import { useCollections } from "@/state/CollectionsContext";
 import { useCompose } from "@/state/ComposeContext";
 import { colors, radius, spacing, type } from "@/theme/tokens";
@@ -77,7 +78,6 @@ export default function CollectionScreen() {
           <MessageRow
             key={m.id}
             collection={collection}
-            friend={friend}
             message={m}
             onEdit={() => editMessage(m)}
             onDelete={() => setPendingDelete(m)}
@@ -174,41 +174,39 @@ export default function CollectionScreen() {
 
 type RowProps = {
   collection: Collection;
-  friend: Friend;
   message: CollectionMessage;
   onEdit: () => void;
   onDelete: () => void;
 };
 
-// One message: preview and when it opens. Tap to view; Delete and Edit until it's been opened.
-function MessageRow({ collection, friend, message: m, onEdit, onDelete }: RowProps) {
+// Lead with the opening condition; the message itself is shown after tapping.
+function MessageRow({ collection, message: m, onEdit, onDelete }: RowProps) {
   const locked = !m.openedAt;
-  const detail = messageDetail(friend, m);
+  const [title, time] = openWhenShort(m.openWhen).split(" · ");
+  const detail = m.openedAt ? `Opened ${shortDate(m.openedAt)}` : time;
   return (
-    <Pressable
-      onPress={() =>
-        router.push({ pathname: "/collections/[id]/message/[messageId]", params: { id: collection.id, messageId: m.id } })
-      }
-      accessibilityRole="button"
-      accessibilityLabel={`${messagePreview(m)}. ${detail}`}
-      accessibilityHint="Opens the message"
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.bgSunken }]}
-    >
-      <View style={{ flex: 1 }}>
-        <Text style={styles.preview} numberOfLines={1}>
-          {messagePreview(m)}
+    <View style={styles.row}>
+      <Pressable
+        onPress={() =>
+          router.push({ pathname: "/collections/[id]/message/[messageId]", params: { id: collection.id, messageId: m.id } })
+        }
+        accessibilityRole="button"
+        accessibilityLabel={`${title}${detail ? `. ${detail}` : ""}`}
+        accessibilityHint="Opens the message"
+        style={({ pressed }) => [styles.messageTarget, pressed && { backgroundColor: colors.bgSunken }]}
+      >
+        <Text style={styles.preview} numberOfLines={2}>
+          {title}
         </Text>
-        <Text style={styles.detail} numberOfLines={1}>
-          {detail}
-        </Text>
-      </View>
+        {detail && <Text style={styles.detail}>{detail}</Text>}
+      </Pressable>
       {locked && (
         <>
           <IconAction icon="trash-outline" label="Delete" onPress={onDelete} />
           <IconAction icon="create-outline" label="Edit" onPress={onEdit} />
         </>
       )}
-    </Pressable>
+    </View>
   );
 }
 
@@ -241,10 +239,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     paddingLeft: spacing.md,
     paddingRight: spacing.xs,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
   },
+  messageTarget: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" },
   preview: { ...type.body, fontSize: 16, fontFamily: type.labelSmall.fontFamily, color: colors.textPrimary },
   detail: { ...type.caption, color: colors.textSecondary, marginTop: 2 },
-  action: { alignItems: "center", width: 48, gap: 2 },
+  action: { alignItems: "center", justifyContent: "center", width: 48, minHeight: 44, gap: 2 },
   actionLabel: { ...type.caption, fontSize: 11, color: colors.textSecondary },
 });

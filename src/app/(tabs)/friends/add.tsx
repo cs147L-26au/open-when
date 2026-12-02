@@ -57,7 +57,7 @@ export default function AddFriend() {
         <Text style={styles.heading}>Found a match</Text>
         <View style={[styles.card, shadows.soft]}>
           <View style={styles.person}>
-            <Avatar initials={p.initials} />
+            <Avatar initials={p.initials} source={p.avatar} />
             <View>
               <Text style={styles.name}>{p.name}</Text>
               <Text style={styles.handle}>@{p.username}</Text>

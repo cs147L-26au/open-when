@@ -54,7 +54,7 @@ export default function MoveMessage() {
       <Text style={styles.preview} numberOfLines={1}>
         {messagePreview(message)}
       </Text>
-      <Text style={styles.detail}>{messageDetail(friend, message)}</Text>
+      <Text style={styles.detail}>{messageDetail(message)}</Text>
 
       <Text style={[styles.label, { marginTop: spacing.lg }]}>Move to</Text>
       <View style={{ gap: spacing.xs }}>

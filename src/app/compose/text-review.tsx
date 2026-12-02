@@ -24,7 +24,7 @@ export default function ReviewText() {
       }
     >
       <RecipientHeader toId={draft.toId} openWhen={draft.openWhen} />
-      <LetterCard overline={friend && draft.openWhen ? openWhenShort(friend, draft.openWhen) : ""} text={draft.text} />
+      <LetterCard overline={friend && draft.openWhen ? openWhenShort(draft.openWhen) : ""} text={draft.text} />
     </ComposeScaffold>
   );
 }

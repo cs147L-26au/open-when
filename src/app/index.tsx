@@ -53,7 +53,7 @@ export default function LockScreen() {
         <Text style={styles.caption}>
           {hasNewLetter ? "Stampy is guarding a letter for you." : "Stampy is napping."}
         </Text>
-        {hasNewLetter && <Text style={styles.caption}>Tap it to wake him up.</Text>}
+        {hasNewLetter && <Text style={styles.caption}>Tap to wake them up.</Text>}
       </Pressable>
 
       {hasNewLetter ? (

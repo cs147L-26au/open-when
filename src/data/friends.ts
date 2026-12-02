@@ -5,10 +5,10 @@
 export const INITIAL_FRIEND_IDS = ["maya", "pri", "brian", "sammy"];
 
 /**
- * Someone waiting for you to accept. The Figma shows Maya here, but the moderate task needs
- * Maya to already be a friend (you send her a letter), so Jordan plays this part instead.
+ * Two pending requests demonstrate handling each person independently. Maya stays a friend
+ * for the letter-writing task, and Alex stays available for sending a new request.
  */
-export const INITIAL_INCOMING_REQUESTS = ["jordan"];
+export const INITIAL_INCOMING_REQUESTS = ["jordan", "riley"];
 
 /** Requests you've sent that haven't been accepted yet. */
 export const INITIAL_OUTGOING_REQUESTS: string[] = [];

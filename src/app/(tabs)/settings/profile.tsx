@@ -18,24 +18,25 @@ export default function ProfileScreen() {
     <ComposeScaffold
       title="Profile"
       inTabs
-      overlay={<Toast message={notice} bottom={96} />}
-      footer={<Button label="Edit profile" onPress={() => router.push("/settings/edit-profile")} />}
+      overlay={<Toast message={notice} />}
     >
       <View style={styles.top}>
-        <Avatar initials={initialsFor(account.displayName)} size={64} />
+        <Avatar initials={initialsFor(account.displayName)} source={account.photoUri ? { uri: account.photoUri } : undefined} size={112} />
         <Text style={styles.name} accessibilityRole="header">
           {account.displayName}
         </Text>
         <Text style={styles.handle}>@{account.username}</Text>
       </View>
-      <Text style={styles.note}>This is how friends see you.</Text>
+      <View style={styles.actions}>
+        <Button label="Edit profile" onPress={() => router.push("/settings/edit-profile")} />
+      </View>
     </ComposeScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { alignItems: "center", gap: 4, marginTop: spacing.sm },
-  name: { ...type.h2, color: colors.textPrimary, marginTop: spacing.xs },
-  handle: { ...type.caption, color: colors.textSecondary },
-  note: { ...type.body, color: colors.textPrimary, textAlign: "center", marginTop: spacing.xl },
+  top: { alignItems: "center", gap: spacing.xxs, marginTop: spacing.md },
+  name: { ...type.h1, color: colors.textPrimary, marginTop: spacing.sm },
+  handle: { ...type.body, color: colors.textSecondary },
+  actions: { marginTop: spacing.lg },
 });

@@ -27,34 +27,31 @@ export default function FriendProfile() {
     <ComposeScaffold
       title={person.name}
       inTabs
-      footer={
-        <>
-          <Button
-            label="Send a letter"
-            icon="mail-outline"
-            onPress={() => {
-              startNew({ toId: person.id });
-              router.push("/compose");
-            }}
-          />
-          <Button
-            label="Create a collection"
-            variant="secondary"
-            onPress={() => router.push({ pathname: "/collections/new", params: { to: person.id } })}
-          />
-          <Button label="Remove friend" variant="danger" onPress={() => setConfirmRemove(true)} />
-        </>
-      }
     >
       <View style={styles.top}>
-        <Avatar initials={person.initials} size={64} />
+        <Avatar initials={person.initials} source={person.avatar} size={112} />
         <Text style={styles.name} accessibilityRole="header">
           {person.name}
         </Text>
         <Text style={styles.handle}>@{person.username}</Text>
         <Text style={styles.friends}>You’re friends</Text>
       </View>
-      <Text style={styles.blurb}>Save a collection of letters for different moments in {person.name}’s life.</Text>
+      <View style={styles.actions}>
+        <Button
+          label="Send a letter"
+          icon="mail-outline"
+          onPress={() => {
+            startNew({ toId: person.id });
+            router.push("/compose");
+          }}
+        />
+        <Button
+          label="Create a collection"
+          variant="secondary"
+          onPress={() => router.push({ pathname: "/collections/new", params: { to: person.id } })}
+        />
+        <Button label="Remove friend" variant="danger" onPress={() => setConfirmRemove(true)} />
+      </View>
 
       <ConfirmDialog
         visible={confirmRemove}
@@ -77,9 +74,9 @@ export default function FriendProfile() {
 }
 
 const styles = StyleSheet.create({
-  top: { alignItems: "center", gap: 4, marginTop: spacing.sm },
-  name: { ...type.h2, color: colors.textPrimary, marginTop: spacing.xs },
-  handle: { ...type.caption, color: colors.textSecondary },
+  top: { alignItems: "center", gap: spacing.xxs, marginTop: spacing.md },
+  name: { ...type.h1, color: colors.textPrimary, marginTop: spacing.sm },
+  handle: { ...type.body, color: colors.textSecondary },
   friends: { ...type.caption, color: colors.textAccent, marginTop: spacing.xs },
-  blurb: { ...type.body, color: colors.textSecondary, marginTop: spacing.lg },
+  actions: { marginTop: spacing.lg, gap: spacing.sm },
 });

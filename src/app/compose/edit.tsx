@@ -68,7 +68,7 @@ export default function EditMessage() {
             <ChoiceChip label="On a date" selected={false} onPress={() => router.push("/compose/date")} />
             <ChoiceChip label="In a mood" selected={false} onPress={() => router.push("/compose/mood")} />
           </View>
-          {friend && draft.openWhen && <Text style={styles.summary}>{openWhenShort(friend, draft.openWhen)}</Text>}
+          {friend && draft.openWhen && <Text style={styles.summary}>{openWhenShort(draft.openWhen)}</Text>}
         </View>
 
         <View>

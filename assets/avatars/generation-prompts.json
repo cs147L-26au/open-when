@@ -1,0 +1,40 @@
+{
+  "tool": "Built-in image_gen",
+  "assets": [
+    {
+      "id": "maya",
+      "prompt": "Use case: photorealistic-natural. Asset type: a single square profile picture for the Open When friendship app. Create a natural candid-looking head-and-shoulders photograph of a fictional adult woman in her late twenties, warm medium-brown skin, shoulder-length dark curly hair, cream cotton shirt, relaxed smile. Soft outdoor daylight, softly blurred leafy and warm neutral background, natural skin texture and believable facial detail, warm understated editorial photography. One person only, looking toward the camera. Center the head with comfortable space around hair; face and shoulders fit inside a circular crop. Consistent close portrait composition suitable for a tiny 40px avatar. Full square image with opaque background. No text, names, lettering, logos, watermarks, collage, circles, frame, or UI. This is an invented person, not a real identifiable individual.",
+      "file": "maya.png"
+    },
+    {
+      "id": "pri",
+      "prompt": "Use case: photorealistic-natural. Asset type: a single square profile picture for the Open When friendship app. Create a natural candid-looking head-and-shoulders photograph of a fictional adult woman in her late twenties, deep brown skin, straight black hair loosely tied back, sage-green knit top, bright friendly smile. Soft outdoor daylight, softly blurred leafy and warm neutral background, natural skin texture and believable facial detail, warm understated editorial photography. One person only, looking toward the camera. Center the head with comfortable space around hair; face and shoulders fit inside a circular crop. Consistent close portrait composition suitable for a tiny 40px avatar. Full square image with opaque background. No text, names, lettering, logos, watermarks, collage, circles, frame, or UI. This is an invented person, not a real identifiable individual.",
+      "file": "pri.png"
+    },
+    {
+      "id": "brian",
+      "prompt": "Use case: photorealistic-natural. Asset type: a single square profile picture for the Open When friendship app. Create a natural candid-looking head-and-shoulders photograph of a fictional adult man in his late twenties, fair skin, wavy brown hair and a light beard, rust-colored casual shirt, easy natural smile. Soft outdoor daylight, softly blurred leafy and warm neutral background, natural skin texture and believable facial detail, warm understated editorial photography. One person only, looking toward the camera. Center the head with comfortable space around hair; face and shoulders fit inside a circular crop. Consistent close portrait composition suitable for a tiny 40px avatar. Full square image with opaque background. No text, names, lettering, logos, watermarks, collage, circles, frame, or UI. This is an invented person, not a real identifiable individual.",
+      "file": "brian.png"
+    },
+    {
+      "id": "sammy",
+      "prompt": "Use case: photorealistic-natural. Asset type: a single square profile picture for the Open When friendship app. Create a natural candid-looking head-and-shoulders photograph of a fictional adult person in their late twenties with an androgynous appearance, warm tan skin, short curly dark hair, subtle round glasses, soft cream sweater, cheerful smile. Soft outdoor daylight, softly blurred leafy and warm neutral background, natural skin texture and believable facial detail, warm understated editorial photography. One person only, looking toward the camera. Center the head with comfortable space around hair; face and shoulders fit inside a circular crop. Consistent close portrait composition suitable for a tiny 40px avatar. Full square image with opaque background. No text, names, lettering, logos, watermarks, collage, circles, frame, or UI. This is an invented person, not a real identifiable individual.",
+      "file": "sammy.png"
+    },
+    {
+      "id": "alex",
+      "prompt": "Use case: photorealistic-natural. Asset type: a single square profile picture for the Open When friendship app. Create a natural candid-looking head-and-shoulders photograph of a fictional adult person in their late twenties with an androgynous appearance, fair freckled skin, short auburn hair, olive-green casual shirt, relaxed smile. Soft outdoor daylight, softly blurred leafy and warm neutral background, natural skin texture and believable facial detail, warm understated editorial photography. One person only, looking toward the camera. Center the head with comfortable space around hair; face and shoulders fit inside a circular crop. Consistent close portrait composition suitable for a tiny 40px avatar. Full square image with opaque background. No text, names, lettering, logos, watermarks, collage, circles, frame, or UI. This is an invented person, not a real identifiable individual.",
+      "file": "alex.png"
+    },
+    {
+      "id": "jordan",
+      "prompt": "Use case: photorealistic-natural. Asset type: a single square profile picture for the Open When friendship app. Create a natural candid-looking head-and-shoulders photograph of a fictional adult person in their late twenties with an androgynous appearance, medium-brown skin, short black twists, dark rounded glasses, oatmeal-colored shirt, warm smile. Soft outdoor daylight, softly blurred leafy and warm neutral background, natural skin texture and believable facial detail, warm understated editorial photography. One person only, looking toward the camera. Center the head with comfortable space around hair; face and shoulders fit inside a circular crop. Consistent close portrait composition suitable for a tiny 40px avatar. Full square image with opaque background. No text, names, lettering, logos, watermarks, collage, circles, frame, or UI. This is an invented person, not a real identifiable individual.",
+      "file": "jordan.png"
+    },
+    {
+      "id": "riley",
+      "prompt": "Use case: photorealistic-natural. Asset type: a single square profile picture for the Open When friendship app. Create a natural candid-looking head-and-shoulders photograph of a fictional adult person in their late twenties with an androgynous appearance, light olive skin, medium-length dark wavy hair tucked behind the ears, muted blue cotton shirt, friendly smile. Soft outdoor daylight, softly blurred leafy and warm neutral background, natural skin texture and believable facial detail, warm understated editorial photography. One person only, looking toward the camera. Center the head with comfortable space around hair; face and shoulders fit inside a circular crop. Consistent close portrait composition suitable for a tiny 40px avatar. Full square image with opaque background. No text, names, lettering, logos, watermarks, collage, circles, frame, or UI. This is an invented person, not a real identifiable individual.",
+      "file": "riley.png"
+    }
+  ]
+}

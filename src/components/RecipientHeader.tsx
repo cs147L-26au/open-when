@@ -10,7 +10,7 @@ export function RecipientHeader({ toId, openWhen, label }: { toId?: string; open
   return (
     <View style={styles.wrap}>
       <Text style={styles.to}>To {friend.name}</Text>
-      {openWhen && <Text style={styles.when}>{openWhenShort(friend, openWhen, label)}</Text>}
+      {openWhen && <Text style={styles.when}>{openWhenShort(openWhen, label)}</Text>}
     </View>
   );
 }

@@ -1,8 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
-// A row of pill filters (All · Ready to open · Locked · Opened). Selected = filled teal.
+// Pill filters wrap to keep every option visible on narrow screens.
 export function FilterChips<T extends string>({
   options,
   value,
@@ -15,10 +15,8 @@ export function FilterChips<T extends string>({
   label: string;
 }) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
+    <View
+      style={styles.row}
       accessibilityRole="tablist"
       accessibilityLabel={label}
     >
@@ -40,15 +38,17 @@ export function FilterChips<T extends string>({
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.xs, paddingVertical: 2 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, paddingVertical: 2 },
   chip: {
-    height: 36,
+    minHeight: 36,
+    maxWidth: "100%",
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.borderDefault,
@@ -56,5 +56,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   on: { backgroundColor: colors.bgInverse, borderColor: colors.bgInverse },
-  text: { ...type.labelSmall },
+  text: { ...type.labelSmall, textAlign: "center" },
 });

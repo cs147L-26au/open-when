@@ -28,7 +28,7 @@ export default function ViewSent() {
   if (!letter || !friend) return null;
 
   const locked = !letter.openedAt;
-  const overline = openWhenShort(friend, letter.openWhen, letter.label);
+  const overline = openWhenShort(letter.openWhen, letter.label);
 
   return (
     <ComposeScaffold

@@ -6,6 +6,7 @@ export type LetterStatus = "ready" | "locked" | "opened";
 
 export type Letter = {
   id: string;
+  fromId: string;
   from: string;
   initials: string;
   kind: LetterKind;
@@ -24,6 +25,7 @@ export type Letter = {
 export const INITIAL_LETTERS: Letter[] = [
   {
     id: "pri-first-day",
+    fromId: "pri",
     from: "Pri",
     initials: "PR",
     kind: "voice",
@@ -37,6 +39,7 @@ export const INITIAL_LETTERS: Letter[] = [
   },
   {
     id: "brian-miss-home",
+    fromId: "brian",
     from: "Brian",
     initials: "BR",
     kind: "text",
@@ -47,6 +50,7 @@ export const INITIAL_LETTERS: Letter[] = [
   },
   {
     id: "sammy-laugh",
+    fromId: "sammy",
     from: "Sammy",
     initials: "SA",
     kind: "photo",
