@@ -1,4 +1,4 @@
-// Complex task, step 2: Add message (Figma "Add message", "– date picked", "– mood picked", "· Photo selected"…).
+// Complex task, step 2: Add letter (Figma "Add letter", "– date picked", "– mood picked", "· Photo selected"…).
 // Pick when it opens and the format, then write, record, or snap it on the same screens as the
 // moderate task. Their review screens say "Add to collection" because the compose target is set.
 import { router, useLocalSearchParams } from "expo-router";
@@ -32,7 +32,7 @@ export default function AddMessage() {
   const started = !!(draft.openWhen || draft.kind || draft.text.trim() || draft.voice || draft.photo);
   const leave = () => (started ? setLeaving(true) : router.back());
 
-  // Android back button gets the same "Discard this message?" check as the app bar.
+  // Android back button gets the same "Discard this letter?" check as the app bar.
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       leave();
@@ -51,7 +51,7 @@ export default function AddMessage() {
 
   return (
     <ComposeScaffold
-      title="Add message"
+      title="Add letter"
       onBack={leave}
       footer={draft.openWhen && draft.kind ? <Button label="Continue" onPress={next} /> : undefined}
     >
@@ -72,7 +72,7 @@ export default function AddMessage() {
 
         {draft.openWhen && (
           <View>
-            <Text style={styles.label}>Message format</Text>
+            <Text style={styles.label}>Letter format</Text>
             <View style={styles.row}>
               {FORMATS.map((f) => (
                 <ChoiceChip key={f.kind} label={f.label} selected={draft.kind === f.kind} onPress={() => update({ kind: f.kind })} />
@@ -85,7 +85,7 @@ export default function AddMessage() {
       <ConfirmDialog
         visible={leaving}
         overline="NOT ADDED YET"
-        title="Discard this message?"
+        title="Discard this letter?"
         message={`It won’t be added to ${collection.name}. You can’t undo this.`}
         cancelLabel="Keep editing"
         confirmLabel="Discard"

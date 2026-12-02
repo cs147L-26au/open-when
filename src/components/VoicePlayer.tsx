@@ -18,7 +18,7 @@ import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 // recording changes: otherwise it would keep playing the old take.
 type Props = {
   voice: VoiceNote;
-  /** One-row version (play button, small bars, time) for Edit message. */
+  /** One-row version (play button, small bars, time) for Edit letter. */
   compact?: boolean;
 };
 
@@ -123,7 +123,7 @@ function Player({ voice, compact }: Props) {
           onPress={toggle}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel={playing ? "Pause voice message" : "Play voice message"}
+          accessibilityLabel={playing ? "Pause voice letter" : "Play voice letter"}
           style={({ pressed }) => [styles.miniBtn, pressed && { transform: [{ scale: 0.94 }] }]}
         >
           <Ionicons name={playing ? "pause" : "play"} size={20} color={colors.textOnAction} style={!playing && { marginLeft: 2 }} />
@@ -154,7 +154,7 @@ function Player({ voice, compact }: Props) {
         <Pressable
           onPress={toggle}
           accessibilityRole="button"
-          accessibilityLabel={playing ? "Pause voice message" : "Play voice message"}
+          accessibilityLabel={playing ? "Pause voice letter" : "Play voice letter"}
           style={({ pressed }) => [styles.playBtn, shadows.raised, pressed && { transform: [{ scale: 0.96 }] }]}
         >
           <Ionicons name={playing ? "pause" : "play-outline"} size={28} color={colors.textOnAction} style={!playing && { marginLeft: 4 }} />

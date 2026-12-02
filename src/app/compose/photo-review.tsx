@@ -19,7 +19,7 @@ export default function ReviewPhoto() {
 
   return (
     <ComposeScaffold
-      title="Review message"
+      title="Review letter"
       footer={
         <>
           <Button label="Change photo" variant="soft" onPress={change} />

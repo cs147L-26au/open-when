@@ -1,4 +1,4 @@
-// Moderate task: Edit message (Figma "Edit message", "Edit message (voice)", "Edit message (photo)").
+// Moderate task: Edit letter (Figma "Edit letter", "Edit letter (voice)", "Edit letter (photo)").
 // Opened from a locked letter in Sent, or from a message in a collection (complex task).
 // Change who it's to (not in a collection: that follows the collection), when it opens, or the message itself.
 import { router } from "expo-router";
@@ -47,7 +47,7 @@ export default function EditMessage() {
   const editLabel = draft.kind === "text" ? "Edit text" : draft.kind === "voice" ? "Edit recording" : "Change photo";
 
   return (
-    <ComposeScaffold title="Edit message" onBack={leave} footer={<Button label="Save changes" onPress={onSend} />}>
+    <ComposeScaffold title="Edit letter" onBack={leave} footer={<Button label="Save changes" onPress={onSend} />}>
       <View style={{ gap: spacing.md }}>
         {!target && (
           <Dropdown
@@ -72,7 +72,7 @@ export default function EditMessage() {
         </View>
 
         <View>
-          <Text style={styles.label}>Message</Text>
+          <Text style={styles.label}>Letter</Text>
           {/* Voice gets a real player (not a tap-to-edit preview) so you can hear a redo or add right away. */}
           {draft.kind === "voice" && draft.voice && <VoicePlayer voice={draft.voice} compact />}
           <Pressable onPress={editContent} accessibilityRole="button" accessibilityLabel={editLabel}>
@@ -101,7 +101,7 @@ export default function EditMessage() {
         title="Discard your changes?"
         message={
           target
-            ? "Your message stays the way it was before you started editing."
+            ? "Your letter stays the way it was before you started editing."
             : `${friend?.name ?? "Your friend"} will still get the letter as you first sent it.`
         }
         onDismiss={() => setConfirmLeave(false)}

@@ -23,6 +23,7 @@ export default function CollectionScreen() {
   const { getCollection, sendCollection, deleteCollection, deleteMessage, notice, showNotice } = useCollections();
   const { startCollectionMessage, startCollectionEdit } = useCompose();
   const [options, setOptions] = useState(false);
+  const [messageOptions, setMessageOptions] = useState<CollectionMessage | null>(null);
   const [confirmSend, setConfirmSend] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<CollectionMessage | null>(null);
@@ -52,16 +53,16 @@ export default function CollectionScreen() {
           <Ionicons name="ellipsis-horizontal" size={24} color={colors.iconDefault} />
         </Pressable>
       }
-      overlay={<Toast message={notice} bottom={sent ? 100 : 156} />}
+      overlay={<Toast message={notice} />}
       footer={
         <>
-          <Button label="Add message" icon="add" variant="outline" onPress={addMessage} />
+          <Button label="Add letter" icon="add" variant="outline" onPress={addMessage} />
           {!sent && (
             <Button
               label="Send collection"
               disabled={empty}
               onPress={() => setConfirmSend(true)}
-              accessibilityHint={empty ? "Add a message first" : undefined}
+              accessibilityHint={empty ? "Add a letter first" : undefined}
             />
           )}
         </>
@@ -79,8 +80,7 @@ export default function CollectionScreen() {
             key={m.id}
             collection={collection}
             message={m}
-            onEdit={() => editMessage(m)}
-            onDelete={() => setPendingDelete(m)}
+            onOptions={() => setMessageOptions(m)}
           />
         ))}
       </View>
@@ -88,7 +88,7 @@ export default function CollectionScreen() {
       {!sent && (
         <View style={{ marginTop: spacing.md }}>
           <StampyLine
-            text={empty ? "Add a message for each moment they’ll need you." : "Send the collection when you’re ready!"}
+            text={empty ? "Add a letter for each moment they’ll need you." : "Send the collection when you’re ready!"}
             pose={empty ? "wave" : "happy"}
           />
         </View>
@@ -118,11 +118,35 @@ export default function CollectionScreen() {
         ]}
       />
 
+      <ActionSheet
+        visible={!!messageOptions}
+        caption={messageOptions ? openWhenShort(messageOptions.openWhen) : undefined}
+        onDismiss={() => setMessageOptions(null)}
+        actions={[
+          {
+            label: "Edit letter",
+            onPress: () => {
+              if (messageOptions) editMessage(messageOptions);
+              setMessageOptions(null);
+            },
+          },
+          {
+            label: "Delete letter",
+            tone: "danger",
+            onPress: () => {
+              setPendingDelete(messageOptions);
+              setMessageOptions(null);
+            },
+          },
+          { label: "Cancel", onPress: () => setMessageOptions(null) },
+        ]}
+      />
+
       <ConfirmDialog
         visible={confirmSend}
         overline="READY?"
         title="Send this collection?"
-        message="Each message unlocks on its own day or mood. You can still view, edit, or delete it after it’s sent."
+        message="Each letter unlocks on its own day or mood. You can still view, edit, or delete it after it’s sent."
         confirmLabel="Send"
         onCancel={() => setConfirmSend(false)}
         onConfirm={() => {
@@ -137,8 +161,8 @@ export default function CollectionScreen() {
         title="Delete this collection?"
         message={
           sent
-            ? "Messages that are still locked for your recipient won’t be delivered. You can’t undo this."
-            : "Its messages are deleted too. You can’t undo this."
+            ? "Letters that are still locked for your recipient won’t be delivered. You can’t undo this."
+            : "Its letters are deleted too. You can’t undo this."
         }
         cancelLabel="Keep"
         confirmLabel="Delete"
@@ -153,19 +177,19 @@ export default function CollectionScreen() {
 
       <ConfirmDialog
         visible={!!pendingDelete}
-        title="Delete this message?"
+        title="Delete this letter?"
         message={
           sent
             ? `${friend.name} won’t receive it, and it’ll be deleted from Open When for good. You can’t undo this.`
             : "It’s removed from this collection and deleted from Open When for good. You can’t undo this."
         }
         cancelLabel="Keep"
-        confirmLabel="Delete"
+        confirmLabel="Delete letter"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           if (pendingDelete) deleteMessage(collection.id, pendingDelete.id);
           setPendingDelete(null);
-          showNotice("Message deleted");
+          showNotice("Letter deleted");
         }}
       />
     </ComposeScaffold>
@@ -175,12 +199,11 @@ export default function CollectionScreen() {
 type RowProps = {
   collection: Collection;
   message: CollectionMessage;
-  onEdit: () => void;
-  onDelete: () => void;
+  onOptions: () => void;
 };
 
 // Lead with the opening condition; the message itself is shown after tapping.
-function MessageRow({ collection, message: m, onEdit, onDelete }: RowProps) {
+function MessageRow({ collection, message: m, onOptions }: RowProps) {
   const locked = !m.openedAt;
   const [title, time] = openWhenShort(m.openWhen).split(" · ");
   const detail = m.openedAt ? `Opened ${shortDate(m.openedAt)}` : time;
@@ -192,7 +215,7 @@ function MessageRow({ collection, message: m, onEdit, onDelete }: RowProps) {
         }
         accessibilityRole="button"
         accessibilityLabel={`${title}${detail ? `. ${detail}` : ""}`}
-        accessibilityHint="Opens the message"
+        accessibilityHint="Opens the letter"
         style={({ pressed }) => [styles.messageTarget, pressed && { backgroundColor: colors.bgSunken }]}
       >
         <Text style={styles.preview} numberOfLines={2}>
@@ -201,27 +224,17 @@ function MessageRow({ collection, message: m, onEdit, onDelete }: RowProps) {
         {detail && <Text style={styles.detail}>{detail}</Text>}
       </Pressable>
       {locked && (
-        <>
-          <IconAction icon="trash-outline" label="Delete" onPress={onDelete} />
-          <IconAction icon="create-outline" label="Edit" onPress={onEdit} />
-        </>
+        <Pressable
+          onPress={onOptions}
+          accessibilityRole="button"
+          accessibilityLabel={`Letter options: ${title}`}
+          accessibilityHint="Edit or delete this letter"
+          style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.bgSunken }]}
+        >
+          <Ionicons name="ellipsis-horizontal" size={24} color={colors.iconDefault} accessible={false} />
+        </Pressable>
       )}
     </View>
-  );
-}
-
-function IconAction({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} message`}
-      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
-    >
-      <Ionicons name={icon} size={22} color={colors.iconDefault} />
-      <Text style={styles.actionLabel}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -244,6 +257,5 @@ const styles = StyleSheet.create({
   messageTarget: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" },
   preview: { ...type.body, fontSize: 16, fontFamily: type.labelSmall.fontFamily, color: colors.textPrimary },
   detail: { ...type.caption, color: colors.textSecondary, marginTop: 2 },
-  action: { alignItems: "center", justifyContent: "center", width: 48, minHeight: 44, gap: 2 },
-  actionLabel: { ...type.caption, fontSize: 11, color: colors.textSecondary },
+  action: { alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: radius.full },
 });

@@ -290,7 +290,7 @@ export default function RecordVoice() {
         recordedAt: Date.now(),
       },
     });
-    // Add and redo were opened from Review (or Edit message), so return there.
+    // Add and redo were opened from Review (or Edit letter), so return there.
     if (mode === "new") router.replace("/compose/voice-review");
     else router.back();
   };
@@ -300,7 +300,7 @@ export default function RecordVoice() {
     if (phase === "recording" && already + seconds >= VOICE_LIMIT_SECONDS) finish();
   });
 
-  const title = phase === "recording" ? "Recording…" : phase === "paused" ? "Paused" : "Voice message";
+  const title = phase === "recording" ? "Recording…" : phase === "paused" ? "Paused" : "Voice letter";
 
   let say = "Say it like you would in person.";
   if (mode === "add") say = "I’ll add this on!";

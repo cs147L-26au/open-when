@@ -20,7 +20,7 @@ export default function ReviewVoice() {
 
   return (
     <ComposeScaffold
-      title="Review message"
+      title="Review letter"
       footer={
         <>
           <Button label="Edit recording" variant="soft" onPress={() => setEditing(true)} />

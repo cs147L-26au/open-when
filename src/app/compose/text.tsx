@@ -25,13 +25,13 @@ export default function WriteText() {
       return;
     }
     if (over > 0) return;
-    // Editing a sent letter or a collection message: go back to Edit message; otherwise on to Review.
+    // Editing a sent letter or a collection message: go back to Edit letter; otherwise on to Review.
     if (isEditing) router.back();
     else router.push("/compose/text-review");
   };
 
   return (
-    <ComposeScaffold title="Text message" footer={<Button label={isEditing ? "Done" : "Review message"} onPress={review} />}>
+    <ComposeScaffold title="Text letter" footer={<Button label={isEditing ? "Done" : "Review letter"} onPress={review} />}>
       <RecipientHeader toId={draft.toId} openWhen={draft.openWhen} />
       <View style={[styles.box, focused && { borderColor: colors.borderAccent }, bad && { borderColor: colors.danger }]}>
         <TextInput
@@ -48,7 +48,7 @@ export default function WriteText() {
           placeholderTextColor={colors.textPlaceholder}
           style={styles.input}
           textAlignVertical="top"
-          accessibilityLabel="Your message"
+          accessibilityLabel="Your letter"
         />
         <Text style={[styles.counter, over > 0 && { color: colors.danger, fontFamily: fonts.sansSemiBold }]}>
           {length.toLocaleString()} / {TEXT_LIMIT.toLocaleString()}

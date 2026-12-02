@@ -88,23 +88,23 @@ const KIND_LABEL: Record<LetterKind, string> = { text: "Text", voice: "Voice", p
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** "1 message" / "3 messages" */
+/** "1 letter" / "3 letters" */
 export function messageCount(n: number): string {
-  return n === 1 ? "1 message" : `${n} messages`;
+  return n === 1 ? "1 letter" : `${n} letters`;
 }
 
-/** Status line on a Collections card: "Draft · No messages yet", "Sent · 3 messages". */
+/** Status line on a Collections card: "Draft · No letters yet", "Sent · 3 letters". */
 export function cardStatus(c: Collection): string {
   const n = c.messages.length;
-  if (c.sentAt) return `Sent · ${n ? messageCount(n) : "no messages"}`;
-  return `Draft · ${n ? messageCount(n) : "No messages yet"}`;
+  if (c.sentAt) return `Sent · ${n ? messageCount(n) : "no letters"}`;
+  return `Draft · ${n ? messageCount(n) : "No letters yet"}`;
 }
 
-/** Overline under the collection title: "NO MESSAGES YET", "1 MESSAGE", "SENT · 1 MESSAGE". */
+/** Overline under the collection title: "NO LETTERS YET", "1 LETTER", "SENT · 1 LETTER". */
 export function collectionOverline(c: Collection): string {
   const n = c.messages.length;
-  if (c.sentAt) return `SENT · ${n ? messageCount(n).toUpperCase() : "NO MESSAGES"}`;
-  return n ? messageCount(n).toUpperCase() : "NO MESSAGES YET";
+  if (c.sentAt) return `SENT · ${n ? messageCount(n).toUpperCase() : "NO LETTERS"}`;
+  return n ? messageCount(n).toUpperCase() : "NO LETTERS YET";
 }
 
 function mmss(seconds: number): string {
@@ -115,7 +115,7 @@ function mmss(seconds: number): string {
 /** First line of a message row: the quoted text or transcript, or what kind of message it is. */
 export function messagePreview(m: CollectionMessage): string {
   if (m.kind === "text" && m.text) return `“${m.text}”`;
-  if (m.kind === "voice" && m.voice) return m.voice.transcript ? `“${m.voice.transcript}”` : `Voice message · ${mmss(m.voice.seconds)}`;
+  if (m.kind === "voice" && m.voice) return m.voice.transcript ? `“${m.voice.transcript}”` : `Voice letter · ${mmss(m.voice.seconds)}`;
   return "Photo";
 }
 

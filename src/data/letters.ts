@@ -70,10 +70,8 @@ export function shortDate(iso: string): string {
   return `${MONTHS[m - 1]} ${d}`;
 }
 
-export function statusLine(letter: Letter): string {
-  if (letter.status === "opened") return `${capitalize(letter.openWhen)} · opened`;
-  if (letter.status === "ready") return `${capitalize(letter.openWhen)} · ready to open`;
-  return `When ${letter.openWhen} · locked`;
+export function letterTitle(letter: Letter): string {
+  return letter.openWhen.startsWith("you ") ? `When ${letter.openWhen}` : capitalize(letter.openWhen);
 }
 
 function capitalize(s: string) {

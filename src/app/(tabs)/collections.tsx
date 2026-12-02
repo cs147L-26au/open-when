@@ -1,5 +1,5 @@
 // Complex task: Collections (Figma "Collections", "Collections – after sending", "– draft, empty").
-// A grid of every collection you've started or sent. Drafts get a dashed chestnut border.
+// Horizontal paper bundles for every collection you've started or sent.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -14,7 +14,7 @@ import { getFriend } from "@/data/compose";
 import { useCollections } from "@/state/CollectionsContext";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
-const inkBlack = "#000000";
+const collectionInk = colors.textPrimary;
 
 export default function CollectionsScreen() {
   const { collections, notice } = useCollections();
@@ -37,7 +37,7 @@ export default function CollectionsScreen() {
       title="Collections"
       onBack={null}
       inTabs
-      overlay={<Toast message={notice} bottom={88} />}
+      overlay={<Toast message={notice} />}
       footer={<Button label="New collection" icon="add" onPress={() => router.push("/collections/new")} />}
     >
       {collections.length === 0 ? (
@@ -53,7 +53,7 @@ export default function CollectionsScreen() {
           <Text style={styles.section} accessibilityRole="header">
             YOUR COLLECTIONS
           </Text>
-          <View style={styles.grid}>
+          <View style={styles.list}>
             {collections.map((c) => (
               <CollectionCard key={c.id} collection={c} reduceMotion={reduceMotion} />
             ))}
@@ -121,18 +121,21 @@ function CollectionCard({ collection: c, reduceMotion }: { collection: Collectio
       <Animated.View style={[styles.paper, styles.backSheet, backMotion]} pointerEvents="none" accessible={false} />
       <Animated.View style={[styles.paper, styles.middleSheet, middleMotion]} pointerEvents="none" accessible={false} />
       <Animated.View style={[styles.paper, styles.body, !c.sentAt && styles.draft, frontMotion]}>
-        <Text style={styles.friend} numberOfLines={1}>
-          To {friend?.name ?? "a friend"}
-        </Text>
+        <View style={styles.cardHeader}>
+          <Text style={styles.friend} numberOfLines={1}>
+            To {friend?.name ?? "a friend"}
+          </Text>
+          <Text style={styles.status}>{status}</Text>
+        </View>
         <Text style={styles.name}>
           {c.name}
         </Text>
         <View style={styles.cardFooter}>
           <View style={styles.letterCount}>
-            <Ionicons name="mail-outline" size={14} color={inkBlack} accessible={false} />
+            <Ionicons name="mail-outline" size={14} color={collectionInk} accessible={false} />
             <Text style={styles.metadata}>{letterCount}</Text>
           </View>
-          <Text style={styles.metadata}>{status}</Text>
+          <Ionicons name="arrow-forward-outline" size={17} color={collectionInk} accessible={false} />
         </View>
       </Animated.View>
     </Pressable>
@@ -141,8 +144,8 @@ function CollectionCard({ collection: c, reduceMotion }: { collection: Collectio
 
 const styles = StyleSheet.create({
   section: { ...type.overline, color: colors.textAccent, marginBottom: spacing.sm },
-  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.sm, rowGap: spacing.lg },
-  bundle: { width: "47.9%", paddingBottom: 10 },
+  list: { gap: spacing.md },
+  bundle: { width: "100%", paddingBottom: 10 },
   paper: {
     backgroundColor: colors.bgSurface,
     borderRadius: radius.lg,
@@ -152,12 +155,14 @@ const styles = StyleSheet.create({
   backSheet: { position: "absolute", top: 10, bottom: 0, left: 6, right: 6 },
   middleSheet: { position: "absolute", top: 5, bottom: 5, left: 3, right: 3 },
   draft: { borderColor: colors.borderAccent, borderStyle: "dashed" },
-  body: { flex: 1, minHeight: 180, paddingHorizontal: 14, paddingTop: spacing.md, paddingBottom: 14 },
-  friend: { ...type.hand, fontSize: 23, lineHeight: 28, color: inkBlack, marginHorizontal: -4, marginBottom: spacing.xs },
-  name: { ...type.h1, fontSize: 26, lineHeight: 32, color: inkBlack },
-  cardFooter: { marginTop: "auto", paddingTop: spacing.lg, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing.xs, rowGap: spacing.xxs },
+  body: { minHeight: 156, padding: 20 },
+  cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginBottom: 10 },
+  friend: { ...type.hand, fontSize: 25, lineHeight: 28, color: collectionInk, marginHorizontal: -4, flexShrink: 1 },
+  status: { ...type.caption, color: collectionInk, flexShrink: 0 },
+  name: { ...type.h1, fontSize: 25, lineHeight: 30, color: collectionInk },
+  cardFooter: { marginTop: "auto", paddingTop: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
   letterCount: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
-  metadata: { ...type.caption, fontSize: 11, color: inkBlack },
+  metadata: { ...type.caption, fontSize: 13, lineHeight: 18, color: collectionInk },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingHorizontal: spacing.md },
   emptyTitle: { ...type.h2, color: colors.textPrimary, marginTop: spacing.sm },
   emptyMsg: { ...type.body, color: colors.textSecondary, textAlign: "center" },

@@ -1,19 +1,25 @@
-import { Image, ImageSourcePropType, StyleSheet, Text, View } from "react-native";
+import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
 
 import { colors, fonts, radius } from "@/theme/tokens";
 
 // Circular profile photo with initials as a fallback.
-export function Avatar({ initials, source, size = 48 }: { initials: string; source?: ImageSourcePropType; size?: number }) {
+export function Avatar({ initials, source, size = 48, style, textStyle }: {
+  initials: string;
+  source?: ImageSourcePropType;
+  size?: number;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
+}) {
   return (
     <View
-      style={[styles.circle, { width: size, height: size }]}
+      style={[styles.circle, { width: size, height: size }, style]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {source ? (
         <Image source={source} style={{ width: size, height: size }} resizeMode="cover" accessibilityIgnoresInvertColors />
       ) : (
-        <Text style={[styles.text, { fontSize: size >= 56 ? 18 : 13 }]}>{initials}</Text>
+        <Text style={[styles.text, { fontSize: size >= 56 ? 18 : 13 }, textStyle]}>{initials}</Text>
       )}
     </View>
   );

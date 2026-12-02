@@ -40,7 +40,7 @@ export default function TakePhoto() {
 
   const applyPhoto = (photo: PhotoChoice) => {
     update({ photo });
-    // From Edit message, go straight back there; otherwise on to Review.
+    // From Edit letter, go straight back there; otherwise on to Review.
     if (fromEdit) router.back();
     else router.push("/compose/photo-review");
   };
@@ -68,7 +68,7 @@ export default function TakePhoto() {
   const granted = permission?.granted && !cameraError;
 
   return (
-    <ComposeScaffold title="Photo message" bottom={<StampyLine text="Snap something that’ll make them smile." />}>
+    <ComposeScaffold title="Photo letter" bottom={<StampyLine text="Snap something that’ll make them smile." />}>
       <RecipientHeader toId={draft.toId} openWhen={draft.openWhen} />
 
       <View style={styles.camera}>

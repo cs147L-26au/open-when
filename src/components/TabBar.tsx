@@ -10,9 +10,9 @@ type IconName = keyof typeof Ionicons.glyphMap;
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
 const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName }> = {
-  collections: { label: "Collections", icon: "home-outline", iconActive: "home" },
-  friends: { label: "Friends", icon: "heart-outline", iconActive: "heart" },
+  collections: { label: "Collections", icon: "folder-open-outline", iconActive: "folder-open" },
   letters: { label: "Letters", icon: "mail-outline", iconActive: "mail" },
+  friends: { label: "Friends", icon: "heart-outline", iconActive: "heart" },
   settings: { label: "Settings", icon: "settings-outline", iconActive: "settings" },
 };
 

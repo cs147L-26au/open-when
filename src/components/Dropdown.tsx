@@ -19,6 +19,8 @@ type Props<T extends string> = {
   containerStyle?: StyleProp<ViewStyle>;
   /** Opens the list right under the field (Figma Dropdown menu) instead of in a centered sheet. */
   inline?: boolean;
+  /** Compact filter control: the label stays available to assistive technology. */
+  compact?: boolean;
 };
 
 // Labeled select field matching the Figma "Person" / "Sort by" inputs. Opens a small sheet of options.
@@ -32,25 +34,27 @@ export function Dropdown<T extends string>({
   getLabel = (v) => v,
   containerStyle,
   inline,
+  compact = false,
 }: Props<T>) {
   const [open, setOpen] = useState(false);
   const empty = value === "";
   const shown = empty && placeholder ? placeholder : getLabel(value);
   return (
-    <View style={containerStyle ?? { flex: 1 }}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={containerStyle ?? (compact ? styles.compactContainer : { flex: 1 })}>
+      {!compact && <Text style={styles.label}>{label}</Text>}
       <Pressable
         onPress={() => setOpen((o) => (inline ? !o : true))}
-        style={[styles.field, error && { borderColor: colors.danger }, inline && open && { borderColor: colors.borderAccent }]}
+        style={[styles.field, compact && styles.compactField, error && { borderColor: colors.danger }, inline && open && { borderColor: colors.borderAccent }]}
+        hitSlop={compact ? 4 : undefined}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${shown}`}
         accessibilityHint="Opens a list of choices"
         accessibilityState={{ expanded: open }}
       >
-        <Text style={[styles.value, placeholder !== undefined && !empty && { color: colors.textPrimary }]} numberOfLines={1}>
+        <Text style={[styles.value, compact && styles.compactValue, placeholder !== undefined && !empty && { color: colors.textPrimary }]} numberOfLines={1}>
           {shown}
         </Text>
-        <Ionicons name={inline && open ? "chevron-up" : "chevron-down"} size={20} color={colors.textPrimary} />
+        <Ionicons name={inline && open ? "chevron-up" : "chevron-down"} size={compact ? 16 : 20} color={colors.textPrimary} />
       </Pressable>
 
       {inline && open && (
@@ -119,6 +123,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   value: { ...type.body, fontSize: 16, color: colors.textPlaceholder, flex: 1 },
+  compactContainer: { flexShrink: 1, minWidth: 0 },
+  compactField: { height: 36, borderRadius: radius.full, paddingHorizontal: spacing.sm, gap: spacing.xs },
+  compactValue: { ...type.labelSmall, fontSize: 14, lineHeight: 20, color: colors.textPrimary, flex: 0, flexBasis: "auto", flexShrink: 1 },
   menu: {
     marginTop: 6,
     backgroundColor: colors.bgSurface,

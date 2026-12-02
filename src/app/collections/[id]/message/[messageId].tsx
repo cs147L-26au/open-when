@@ -37,7 +37,7 @@ export default function ViewCollectionMessage() {
 
   return (
     <ComposeScaffold
-      title="Message"
+      title="Letter"
       bottom={
         locked ? (
           <StampyLine text={sent ? "I'm guarding this until it opens." : "Still yours until you send."} pose="happy" />
@@ -64,7 +64,7 @@ export default function ViewCollectionMessage() {
                   onPress={() => router.push({ pathname: "/collections/[id]/move", params: { id: collection.id, messageId: message.id } })}
                 />
               )}
-              <Button label="Delete" variant="text" style={{ flex: 1 }} onPress={() => setConfirmDelete(true)} />
+              <Button label="Delete letter" variant="text" style={{ flex: 1 }} onPress={() => setConfirmDelete(true)} />
             </View>
           )}
           <Button label="Done" onPress={() => router.back()} />
@@ -93,19 +93,19 @@ export default function ViewCollectionMessage() {
 
       <ConfirmDialog
         visible={confirmDelete}
-        title="Delete this message?"
+        title="Delete this letter?"
         message={
           sent
             ? `${friend.name} won’t receive it, and it’ll be deleted from Open When for good. You can’t undo this.`
             : "It’s removed from this collection and deleted from Open When for good. You can’t undo this."
         }
         cancelLabel="Keep"
-        confirmLabel="Delete"
+        confirmLabel="Delete letter"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
           setConfirmDelete(false);
           deleteMessage(collection.id, message.id);
-          showNotice("Message deleted");
+          showNotice("Letter deleted");
           router.back();
         }}
       />

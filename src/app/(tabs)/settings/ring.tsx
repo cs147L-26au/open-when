@@ -18,7 +18,7 @@ export default function YourRing() {
     <ComposeScaffold
       title="Your ring"
       inTabs
-      overlay={<Toast message={notice} bottom={120} />}
+      overlay={<Toast message={notice} />}
       footer={
         <>
           {ringConnected ? (

@@ -15,7 +15,7 @@ export default function ReviewText() {
   const friend = getFriend(draft.toId);
   return (
     <ComposeScaffold
-      title="Review message"
+      title="Review letter"
       footer={
         <>
           <Button label="Edit text" variant="soft" onPress={() => router.back()} />

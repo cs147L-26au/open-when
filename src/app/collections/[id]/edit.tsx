@@ -14,7 +14,7 @@ export default function EditCollection() {
     <CollectionForm
       title="Edit collection"
       submitLabel="Save changes"
-      stampy="Fix the name or pick a different friend — your messages stay put."
+      stampy="Fix the name or pick a different friend — your letters stay put."
       initialToId={collection.toId}
       initialName={collection.name}
       onSubmit={(toId, name) => {

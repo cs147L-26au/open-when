@@ -48,7 +48,7 @@ export default function CollectionSent() {
         </Text>
         <Text style={styles.name}>{collection.name}</Text>
         <Text style={styles.to}>To {friend.name}</Text>
-        <Text style={styles.body}>Each message stays sealed until its day or mood arrives.</Text>
+        <Text style={styles.body}>Each letter stays sealed until its day or mood arrives.</Text>
       </View>
       <View style={styles.cta}>
         <Button label="Back to collections" onPress={backToCollections} />

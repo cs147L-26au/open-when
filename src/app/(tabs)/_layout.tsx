@@ -10,8 +10,8 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bgCanvas } }}
     >
       <Tabs.Screen name="collections" />
-      <Tabs.Screen name="friends" />
       <Tabs.Screen name="letters" />
+      <Tabs.Screen name="friends" />
       <Tabs.Screen name="settings" />
     </Tabs>
   );

@@ -7,8 +7,10 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ActionSheet } from "@/components/ActionSheet";
 import { AppBar } from "@/components/AppBar";
 import { Avatar } from "@/components/Avatar";
+import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dropdown } from "@/components/Dropdown";
 import { FilterChips } from "@/components/FilterChips";
@@ -17,7 +19,7 @@ import { Stampy } from "@/components/Stampy";
 import { SwipeToDeleteRow } from "@/components/SwipeToDeleteRow";
 import { Toast } from "@/components/Toast";
 import { getFriend, openWhenShort, SavedDraft, SentLetter } from "@/data/compose";
-import { Letter, shortDate, statusLine } from "@/data/letters";
+import { Letter, letterTitle, shortDate } from "@/data/letters";
 import { useCompose } from "@/state/ComposeContext";
 import { useLetters } from "@/state/LettersContext";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
@@ -47,6 +49,7 @@ export default function LettersScreen() {
   const [sentStatus, setSentStatus] = useState<SentStatus>("all");
   const [pendingDelete, setPendingDelete] = useState<Letter | null>(null);
   const [pendingDeleteSent, setPendingDeleteSent] = useState<SentLetter | null>(null);
+  const [sentOptions, setSentOptions] = useState<SentLetter | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [sealedLetter, setSealedLetter] = useState<Letter | null>(null);
 
@@ -130,138 +133,133 @@ export default function LettersScreen() {
         ))}
       </View>
 
-      {view === "Sent" ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-          {sent.length + drafts.length === 0 ? (
-            <View style={styles.empty}>
-              <Stampy pose="sleeping" size={150} />
-              <Text style={styles.hand}>Nothing sent yet.</Text>
-              <Text style={styles.emptyMsg}>Tap + to write a letter. It stays sealed until the moment you pick.</Text>
-            </View>
-          ) : (
-            <>
-              <View style={styles.filters}>
-                <Dropdown label="Person" value={sentPerson} options={sentPeople} onChange={setSentPerson} />
-                <Dropdown label="Sort by" value={sentSort} options={SORTS} onChange={setSentSort} />
+      <View style={styles.body}>
+        {view === "Sent" ? (
+          <ScrollView contentContainerStyle={{ paddingBottom: spacing.lg }}>
+            {sent.length + drafts.length === 0 ? (
+              <View style={styles.empty}>
+                <Stampy pose="sleeping" size={150} />
+                <Text style={styles.hand}>Nothing sent yet.</Text>
+                <Text style={styles.emptyMsg}>Write your first letter. It stays sealed until the moment you pick.</Text>
               </View>
-              <View style={styles.chips}>
-                <FilterChips
-                  label="Show"
-                  value={sentStatus}
-                  onChange={setSentStatus}
-                  options={[
-                    { value: "all", label: "All" },
-                    { value: "locked", label: "Locked" },
-                    { value: "opened", label: "Opened" },
-                    { value: "drafts", label: "Drafts" },
-                  ]}
-                />
-              </View>
-              <View style={styles.list}>
-                {shownDrafts.length > 0 && <Text style={styles.section}>DRAFTS</Text>}
-                {shownDrafts.map((d) => (
-                  <DraftCard
-                    key={d.id}
-                    draft={d}
-                    onPress={() => {
-                      resumeDraft(d);
-                      router.push("/compose");
-                    }}
+            ) : (
+              <>
+                <View style={styles.filters}>
+                  <Dropdown compact label="Person" value={sentPerson} options={sentPeople} onChange={setSentPerson} />
+                  <Dropdown compact label="Sort by" value={sentSort} options={SORTS} onChange={setSentSort} />
+                </View>
+                <View style={styles.chips}>
+                  <FilterChips
+                    label="Show"
+                    value={sentStatus}
+                    onChange={setSentStatus}
+                    options={[
+                      { value: "all", label: "All" },
+                      { value: "locked", label: "Locked" },
+                      { value: "opened", label: "Opened" },
+                      { value: "drafts", label: "Drafts" },
+                    ]}
                   />
-                ))}
-                {sentStatus === "drafts" && shownDrafts.length === 0 && (
-                  <Text style={styles.filterEmpty}>No drafts{sentPerson === "All people" ? "" : ` to ${sentPerson}`}.</Text>
-                )}
-                {sentStatus !== "drafts" && <Text style={styles.section}>SENT BY YOU</Text>}
-                {sentStatus === "drafts" ? null : shownSent.length === 0 ? (
-                  <Text style={styles.filterEmpty}>
-                    {sentStatus === "all"
-                      ? `Nothing sent${sentPerson === "All people" ? "" : ` to ${sentPerson}`} yet.`
-                      : `No ${sentStatus} letters${sentPerson === "All people" ? "" : ` to ${sentPerson}`}.`}
-                  </Text>
-                ) : (
-                  shownSent.map((l) => (
-                    <SentCard
-                      key={l.id}
-                      letter={l}
-                      highlighted={l.id === highlightId}
-                      onPress={() => router.push({ pathname: "/sent/[id]", params: { id: l.id } })}
-                      onEdit={() => {
-                        startEdit(l);
-                        router.push("/compose/edit");
+                </View>
+                <View style={styles.list}>
+                  {shownDrafts.length > 0 && <Text style={styles.section}>DRAFTS</Text>}
+                  {shownDrafts.map((d) => (
+                    <DraftCard
+                      key={d.id}
+                      draft={d}
+                      onPress={() => {
+                        resumeDraft(d);
+                        router.push("/compose");
                       }}
-                      onDelete={() => setPendingDeleteSent(l)}
                     />
-                  ))
-                )}
-              </View>
-            </>
-          )}
-        </ScrollView>
-      ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-          <View style={styles.filters}>
-            <Dropdown label="Person" value={person} options={people} onChange={setPerson} />
-            <Dropdown label="Sort by" value={sort} options={SORTS} onChange={setSort} />
-          </View>
-          <View style={styles.chips}>
-            <FilterChips
-              label="Show"
-              value={status}
-              onChange={setStatus}
-              options={[
-                { value: "all", label: "All" },
-                { value: "ready", label: "Unopened" },
-                { value: "opened", label: "Opened" },
-                { value: "locked", label: "Locked" },
-              ]}
-            />
-          </View>
+                  ))}
+                  {sentStatus === "drafts" && shownDrafts.length === 0 && (
+                    <Text style={styles.filterEmpty}>No drafts{sentPerson === "All people" ? "" : ` to ${sentPerson}`}.</Text>
+                  )}
+                  {sentStatus !== "drafts" && <Text style={styles.section}>SENT BY YOU</Text>}
+                  {sentStatus === "drafts" ? null : shownSent.length === 0 ? (
+                    <Text style={styles.filterEmpty}>
+                      {sentStatus === "all"
+                        ? `Nothing sent${sentPerson === "All people" ? "" : ` to ${sentPerson}`} yet.`
+                        : `No ${sentStatus} letters${sentPerson === "All people" ? "" : ` to ${sentPerson}`}.`}
+                    </Text>
+                  ) : (
+                    shownSent.map((l) => (
+                      <SentCard
+                        key={l.id}
+                        letter={l}
+                        highlighted={l.id === highlightId}
+                        onPress={() => router.push({ pathname: "/sent/[id]", params: { id: l.id } })}
+                        onOptions={() => setSentOptions(l)}
+                      />
+                    ))
+                  )}
+                </View>
+              </>
+            )}
+          </ScrollView>
+        ) : (
+          <ScrollView contentContainerStyle={{ paddingBottom: spacing.lg }}>
+            <View style={styles.filters}>
+              <Dropdown compact label="Person" value={person} options={people} onChange={setPerson} />
+              <Dropdown compact label="Sort by" value={sort} options={SORTS} onChange={setSort} />
+            </View>
+            <View style={styles.chips}>
+              <FilterChips
+                label="Show"
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "all", label: "All" },
+                  { value: "locked", label: "Locked" },
+                  { value: "ready", label: "Unopened" },
+                  { value: "opened", label: "Opened" },
+                ]}
+              />
+            </View>
 
-          {shown.length === 0 && lettersForPerson.length > 0 ? (
-            <Text style={[styles.filterEmpty, { paddingHorizontal: spacing.lg, marginTop: spacing.md }]}>
-              No {status === "ready" ? "unopened letters" : `${status} letters`}
-              {person === "All people" ? "" : ` from ${person}`}.
-            </Text>
-          ) : shown.length === 0 ? (
-            <View style={styles.empty}>
-              <Stampy pose="sleeping" size={150} />
-              <Text style={styles.hand}>Nothing new yet.</Text>
-              <Text style={styles.emptyMsg}>
-                No new letters. When a friend sends you one, it waits here until you open it.
+            {shown.length === 0 && lettersForPerson.length > 0 ? (
+              <Text style={[styles.filterEmpty, { paddingHorizontal: spacing.lg, marginTop: spacing.md }]}>
+                No {status === "ready" ? "unopened letters" : `${status} letters`}
+                {person === "All people" ? "" : ` from ${person}`}.
               </Text>
-            </View>
-          ) : (
-            <View style={styles.list}>
-              {shown.map((letter) => (
-                <SwipeToDeleteRow
-                  key={letter.id}
-                  onDelete={() => setPendingDelete(letter)}
-                  accessibilityLabel={`Letter from ${letter.from}`}
-                >
-                  <LetterRow letter={letter} onPress={() => openLetter(letter)} />
-                </SwipeToDeleteRow>
-              ))}
-              <Text style={styles.hint}>Swipe left on a letter to delete it.</Text>
-            </View>
-          )}
-        </ScrollView>
-      )}
+            ) : shown.length === 0 ? (
+              <View style={styles.empty}>
+                <Stampy pose="sleeping" size={150} />
+                <Text style={styles.hand}>Nothing new yet.</Text>
+                <Text style={styles.emptyMsg}>
+                  No new letters. When a friend sends you one, it waits here until you open it.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.list}>
+                {shown.map((letter) => (
+                  <SwipeToDeleteRow
+                    key={letter.id}
+                    onDelete={() => setPendingDelete(letter)}
+                    accessibilityLabel={`Letter from ${letter.from}`}
+                  >
+                    <LetterRow letter={letter} onPress={() => openLetter(letter)} />
+                  </SwipeToDeleteRow>
+                ))}
+                <Text style={styles.hint}>Swipe left on a letter to delete it.</Text>
+              </View>
+            )}
+          </ScrollView>
+        )}
 
-      <Pressable
-        style={({ pressed }) => [styles.fab, shadows.raised, pressed && { opacity: 0.9 }]}
-        onPress={newLetter}
-        accessibilityRole="button"
-        accessibilityLabel="Write a new letter"
-      >
-        <Ionicons name="add" size={28} color={colors.textOnAction} />
-      </Pressable>
+        <Toast message={notice} />
+      </View>
+
+      <View style={styles.footer}>
+        <Button label="Write a letter" icon="add" onPress={newLetter} />
+      </View>
 
       <ConfirmDialog
         visible={!!pendingDelete}
         title="Delete this letter?"
         message="It will be removed from Open When for good. You can't get it back."
-        confirmLabel="Delete"
+        confirmLabel="Delete letter"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           if (pendingDelete) {
@@ -277,7 +275,7 @@ export default function LettersScreen() {
         overline="HOW IT WORKS"
         title="How Letters work"
         message={
-          "Friends send letters that stay sealed until a date or a feeling they picked. When one is ready, Stampy brings it to you. Swipe left on a letter to delete it.\n\nTap + to write your own. You can edit or delete a letter you sent until your friend opens it."
+          'Friends send letters that stay sealed until a date or a feeling they picked. When one is ready, Stampy brings it to you. Swipe left on a letter to delete it.\n\nTap “Write a letter” to write your own. You can edit or delete a letter you sent until your friend opens it.'
         }
         onClose={() => setHelpOpen(false)}
       />
@@ -290,15 +288,38 @@ export default function LettersScreen() {
         onClose={() => setSealedLetter(null)}
       />
 
-      {/* Figma "Toast (centered)": confirmation after delete, save, or edit. */}
-      <Toast message={notice} />
+      <ActionSheet
+        visible={!!sentOptions}
+        caption={sentOptions ? `To ${getFriend(sentOptions.toId)?.name ?? "your friend"} · ${openWhenShort(sentOptions.openWhen, sentOptions.label)}` : undefined}
+        onDismiss={() => setSentOptions(null)}
+        actions={[
+          {
+            label: "Edit letter",
+            onPress: () => {
+              if (!sentOptions) return;
+              startEdit(sentOptions);
+              setSentOptions(null);
+              router.push("/compose/edit");
+            },
+          },
+          {
+            label: "Delete letter",
+            tone: "danger",
+            onPress: () => {
+              setPendingDeleteSent(sentOptions);
+              setSentOptions(null);
+            },
+          },
+          { label: "Cancel", onPress: () => setSentOptions(null) },
+        ]}
+      />
 
       <ConfirmDialog
         visible={!!pendingDeleteSent}
         overline="STILL LOCKED"
-        title="Delete this message?"
+        title="Delete this letter?"
         message={`${getFriend(pendingDeleteSent?.toId)?.name ?? "Your friend"} won't get it. You can't get it back.`}
-        confirmLabel="Delete"
+        confirmLabel="Delete letter"
         onCancel={() => setPendingDeleteSent(null)}
         onConfirm={() => {
           if (pendingDeleteSent) {
@@ -313,13 +334,14 @@ export default function LettersScreen() {
 }
 
 function LetterRow({ letter, onPress }: { letter: Letter; onPress: () => void }) {
-  const unread = letter.status !== "opened";
+  const title = letterTitle(letter);
+  const status = letter.status === "ready" ? "Ready to open" : letter.status === "opened" ? "Opened" : "Locked";
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.bgSunken }]}
       accessibilityRole="button"
-      accessibilityLabel={`${letter.from}, ${statusLine(letter)}, ${shortDate(letter.receivedAt)}${unread ? ", unopened" : ""}`}
+      accessibilityLabel={`${letter.from}. ${title}. ${status}. ${shortDate(letter.receivedAt)}`}
     >
       <Avatar initials={letter.initials} source={getFriend(letter.fromId)?.avatar} size={40} />
       <View style={styles.rowText}>
@@ -329,9 +351,14 @@ function LetterRow({ letter, onPress }: { letter: Letter; onPress: () => void })
         </View>
         <View style={styles.rowTop}>
           <Text style={styles.sub} numberOfLines={1}>
-            {statusLine(letter)}
+            {title}
           </Text>
-          {unread && <View style={styles.dot} />}
+          <View style={styles.letterStatus}>
+            {letter.status === "locked" && (
+              <Ionicons name="lock-closed-outline" size={13} color={colors.textSecondary} accessible={false} />
+            )}
+            <Text style={[styles.statusLabel, letter.status === "ready" && { color: colors.textLink }]}>{status}</Text>
+          </View>
         </View>
       </View>
     </Pressable>
@@ -342,14 +369,12 @@ function SentCard({
   letter,
   highlighted,
   onPress,
-  onEdit,
-  onDelete,
+  onOptions,
 }: {
   letter: SentLetter;
   highlighted: boolean;
   onPress: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  onOptions: () => void;
 }) {
   const friend = getFriend(letter.toId);
   if (!friend) return null;
@@ -371,10 +396,15 @@ function SentCard({
         </Text>
       </Pressable>
       {!letter.openedAt && (
-        <>
-          <CardAction icon="trash-outline" label="Delete" onPress={onDelete} a11y={`Delete letter to ${friend.name}`} />
-          <CardAction icon="create-outline" label="Edit" onPress={onEdit} a11y={`Edit letter to ${friend.name}`} />
-        </>
+        <Pressable
+          onPress={onOptions}
+          accessibilityRole="button"
+          accessibilityLabel={`Letter options: to ${friend.name}, ${when}`}
+          accessibilityHint="Edit or delete this letter"
+          style={({ pressed }) => [styles.cardAction, pressed && { backgroundColor: colors.bgSunken }]}
+        >
+          <Ionicons name="ellipsis-horizontal" size={24} color={colors.iconDefault} accessible={false} />
+        </Pressable>
       )}
     </View>
   );
@@ -399,37 +429,13 @@ function DraftCard({ draft, onPress }: { draft: SavedDraft; onPress: () => void 
   );
 }
 
-function CardAction({
-  icon,
-  label,
-  onPress,
-  a11y,
-}: {
-  icon: "trash-outline" | "create-outline";
-  label: string;
-  onPress: () => void;
-  a11y: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={4}
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      style={({ pressed }) => [styles.cardAction, pressed && { backgroundColor: colors.bgSunken }]}
-    >
-      <Ionicons name={icon} size={22} color={colors.textPrimary} />
-      <Text style={styles.cardActionText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgCanvas },
+  body: { flex: 1 },
   segment: { flexDirection: "row", marginHorizontal: spacing.lg, marginTop: spacing.md, gap: 9 },
   segmentItem: { flex: 1, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   segmentActive: { backgroundColor: colors.actionSoft },
-  filters: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.md },
+  filters: { flexDirection: "row", gap: spacing.xs, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   list: { marginTop: spacing.md, marginHorizontal: spacing.lg },
   row: {
     flexDirection: "row",
@@ -445,13 +451,14 @@ const styles = StyleSheet.create({
   name: { ...type.h3, fontSize: 16, color: colors.textPrimary, flexShrink: 1 },
   date: { ...type.caption, color: colors.textSecondary, flexShrink: 0, minWidth: 48, textAlign: "right" },
   sub: { ...type.body, color: colors.textSecondary, flex: 1, minWidth: 0 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.actionPrimary },
+  letterStatus: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, flexShrink: 0 },
+  statusLabel: { ...type.caption, color: colors.textSecondary },
   hint: { ...type.caption, color: colors.textSecondary, textAlign: "center", marginTop: spacing.md },
   empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.xs },
   hand: { ...type.hand, color: colors.textAccent },
   emptyMsg: { ...type.body, color: colors.textPrimary, textAlign: "center" },
   filterEmpty: { ...type.body, color: colors.textSecondary, paddingVertical: spacing.sm },
-  chips: { marginTop: spacing.sm, paddingHorizontal: spacing.lg },
+  chips: { marginTop: spacing.xs, paddingHorizontal: spacing.lg },
   section: { ...type.overline, color: colors.textAccent, marginTop: spacing.xs, marginBottom: spacing.xs },
   card: {
     flexDirection: "row",
@@ -468,17 +475,6 @@ const styles = StyleSheet.create({
   cardHighlight: { backgroundColor: colors.accentChestnutSoft, borderColor: colors.borderAccent },
   draft: { borderStyle: "dashed", paddingRight: spacing.sm },
   cardSub: { ...type.labelSmall, fontFamily: type.caption.fontFamily, color: colors.textSecondary, marginTop: 2 },
-  cardAction: { width: 52, height: 52, borderRadius: radius.md, alignItems: "center", justifyContent: "center", gap: 2 },
-  cardActionText: { ...type.caption, fontSize: 11, color: colors.textSecondary },
-  fab: {
-    position: "absolute",
-    right: spacing.lg,
-    bottom: spacing.md,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.actionPrimary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  cardAction: { width: 44, height: 44, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.md },
 });

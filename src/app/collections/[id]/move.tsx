@@ -1,4 +1,4 @@
-// Complex task: Move message (Figma "Move message", "· Drafts selected", "· Birthday week selected").
+// Complex task: Move letter (Figma "Move letter", "· Drafts selected", "· Birthday week selected").
 // Take a message out of a draft collection: back to your letter Drafts, into another draft
 // collection, or into a brand-new one.
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -49,7 +49,7 @@ export default function MoveMessage() {
   };
 
   return (
-    <ComposeScaffold title="Move message" footer={<Button label="Move" disabled={!choice} onPress={move} />}>
+    <ComposeScaffold title="Move letter" footer={<Button label="Move" disabled={!choice} onPress={move} />}>
       <Text style={styles.label}>Moving</Text>
       <Text style={styles.preview} numberOfLines={1}>
         {messagePreview(message)}

@@ -25,7 +25,7 @@ export default function ChooseMood() {
       <Text style={styles.title} accessibilityRole="header">
         When should {friend.name}’s ring alert them?
       </Text>
-      <Text style={styles.body}>Their Open When ring unlocks this message when it senses this feeling.</Text>
+      <Text style={styles.body}>Their Open When ring unlocks this letter when it senses this feeling.</Text>
       {MOODS.map((mood) => {
         const on = mood === selected;
         return (

@@ -1,4 +1,4 @@
-// Moderate task, step 1: New message. Pick a friend, when it opens, and the format.
+// Moderate task, step 1: New letter. Pick a friend, when it opens, and the format.
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { BackHandler, StyleSheet, Text, View } from "react-native";
@@ -71,7 +71,7 @@ export default function NewMessage() {
 
   return (
     <ComposeScaffold
-      title={editingId ? "Edit message" : "New message"}
+      title={editingId ? "Edit letter" : "New letter"}
       onBack={leave}
       bottom={<StampyLine text={say} pose={draft.kind ? "happy" : "wave"} />}
       footer={draft.openWhen && draft.kind ? <Button label="Continue" onPress={next} /> : undefined}
@@ -110,7 +110,7 @@ export default function NewMessage() {
 
         {draft.openWhen && (
           <View>
-            <Text style={styles.label}>Message format</Text>
+            <Text style={styles.label}>Letter format</Text>
             <View style={styles.row}>
               {FORMATS.map((f) => (
                 <ChoiceChip key={f.kind} label={f.label} selected={draft.kind === f.kind} onPress={() => update({ kind: f.kind })} />

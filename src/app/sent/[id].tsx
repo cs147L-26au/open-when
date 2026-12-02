@@ -47,7 +47,7 @@ export default function ViewSent() {
                   router.push("/compose/edit");
                 }}
               />
-              <Button label="Delete" variant="text" style={{ flex: 1 }} onPress={() => setConfirmDelete(true)} />
+              <Button label="Delete letter" variant="text" style={{ flex: 1 }} onPress={() => setConfirmDelete(true)} />
             </View>
           )}
           <Button label="Done" onPress={() => router.back()} />
@@ -77,9 +77,9 @@ export default function ViewSent() {
       <ConfirmDialog
         visible={confirmDelete}
         overline="STILL LOCKED"
-        title="Delete this message?"
+        title="Delete this letter?"
         message={`${friend.name} won't get it. You can't get it back.`}
-        confirmLabel="Delete"
+        confirmLabel="Delete letter"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
           setConfirmDelete(false);

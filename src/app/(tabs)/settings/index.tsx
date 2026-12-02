@@ -4,11 +4,11 @@ import { router } from "expo-router";
 import { ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Button } from "@/components/Button";
+import { ActionSheet } from "@/components/ActionSheet";
 import { Avatar } from "@/components/Avatar";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { IconBadge } from "@/components/IconBadge";
+import { Stampy } from "@/components/Stampy";
 import { Toast } from "@/components/Toast";
 import { initialsFor } from "@/data/account";
 import { useAccount } from "@/state/AccountContext";
@@ -21,6 +21,7 @@ export default function SettingsScreen() {
   const { notice } = useLetters();
   const resetDemo = useResetDemo();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
   const alerts =
     notifications.lettersReady && notifications.friendRequests
@@ -29,61 +30,107 @@ export default function SettingsScreen() {
         ? "Letter alerts only"
         : notifications.friendRequests
           ? "Friend alerts only"
-          : "Off";
+          : "Notifications off";
 
   return (
     <ComposeScaffold
       title="Settings"
       onBack={null}
+      headerDivider={false}
       inTabs
-      overlay={<Toast message={notice} bottom={120} />}
+      right={
+        <Pressable
+          onPress={() => setOptionsOpen(true)}
+          style={({ pressed }) => [styles.more, pressed && { backgroundColor: colors.bgSunken }]}
+          accessibilityRole="button"
+          accessibilityLabel="More options"
+        >
+          <Ionicons name="ellipsis-horizontal" size={22} color={colors.iconDefault} accessible={false} />
+        </Pressable>
+      }
+      overlay={<Toast message={notice} />}
       footer={
-        <>
-          <Button label="Sign out" variant="danger" onPress={() => setConfirmSignOut(true)} />
-          {/* For the team running usability tests: back to the start of every task. */}
-          <Pressable
-            onPress={() => {
-              resetDemo();
-              router.replace("/");
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Reset demo, for testers"
-          >
-            <Text style={styles.reset}>For testers · Reset demo</Text>
-          </Pressable>
-        </>
+        <Pressable
+          onPress={() => setConfirmSignOut(true)}
+          style={({ pressed }) => [styles.signOut, pressed && { backgroundColor: colors.bgSunken }]}
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+        >
+          <Text style={styles.signOutText}>Sign out</Text>
+        </Pressable>
       }
     >
-      <SettingsCard onPress={() => router.push("/settings/profile")} label={`Profile, @${account.username}`}>
-        <View style={styles.wideRow}>
-          <Avatar initials={initialsFor(account.displayName)} source={account.photoUri ? { uri: account.photoUri } : undefined} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>Profile</Text>
-            <Text style={styles.cardSub}>@{account.username}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={22} color={colors.textPrimary} />
+      <View style={styles.profile}>
+        <Avatar
+          initials={initialsFor(account.displayName)}
+          source={account.photoUri ? { uri: account.photoUri } : undefined}
+          size={76}
+          style={styles.avatar}
+          textStyle={styles.avatarText}
+        />
+        <View style={styles.profileCopy}>
+          <Text style={styles.name} accessibilityRole="header">{account.displayName}</Text>
+          <Text style={styles.username} numberOfLines={1}>@{account.username}</Text>
+          <Pressable
+            onPress={() => router.push("/settings/edit-profile")}
+            style={({ pressed }) => [styles.editProfile, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Edit profile"
+          >
+            <Text style={styles.editProfileText}>Edit profile</Text>
+            <Ionicons name="arrow-up-outline" size={14} color={colors.textLink} style={{ transform: [{ rotate: "45deg" }] }} accessible={false} />
+          </Pressable>
         </View>
-      </SettingsCard>
-
-      <View style={styles.pair}>
-        <SettingsCard half onPress={() => router.push("/settings/notifications")} label={`Notifications, ${alerts}`}>
-          <View style={styles.tileTop}>
-            <IconBadge icon="mail-outline" />
-            <Ionicons name="chevron-forward" size={22} color={colors.textPrimary} />
-          </View>
-          <Text style={styles.cardTitle}>Notifications</Text>
-          <Text style={styles.cardSub}>{alerts}</Text>
-        </SettingsCard>
-        <SettingsCard half onPress={() => router.push("/settings/ring")} label={`Your ring, ${ringConnected ? "connected" : "not connected"}`}>
-          <View style={styles.tileTop}>
-            <IconBadge icon="ring" />
-            <Ionicons name="chevron-forward" size={22} color={colors.textPrimary} />
-          </View>
-          <Text style={styles.cardTitle}>Your ring</Text>
-          <Text style={styles.cardSub}>{ringConnected ? "Connected" : "Not connected"}</Text>
-        </SettingsCard>
       </View>
+
+      <Text style={styles.sectionTitle}>MAKE IT YOURS</Text>
+      <View style={styles.group}>
+        <SettingsRow onPress={() => router.push("/settings/notifications")} label={`Notifications, ${alerts}`}>
+          <View style={styles.iconTile}>
+            <Ionicons name="notifications-outline" size={21} color={colors.textAccent} accessible={false} />
+          </View>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowTitle}>Notifications</Text>
+            <Text style={styles.rowSubtitle}>{alerts}</Text>
+          </View>
+        </SettingsRow>
+        <SettingsRow separator onPress={() => router.push("/settings/ring")} label={`Your ring, ${ringConnected ? "connected" : "not connected"}`}>
+          <View style={[styles.iconTile, styles.ringIcon]}>
+            <Ionicons name="ellipse-outline" size={21} color={colors.textLink} accessible={false} />
+          </View>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowTitle}>Your ring</Text>
+            <View style={styles.ringStatus}>
+              {ringConnected && <Ionicons name="checkmark" size={13} color={colors.textLink} accessible={false} />}
+              <Text style={[styles.rowSubtitle, styles.ringStatusText, ringConnected && { color: colors.textLink }]}>
+                {ringConnected ? "Connected" : "Not connected"}
+              </Text>
+            </View>
+          </View>
+        </SettingsRow>
+      </View>
+
+      <View style={styles.note}>
+        <Stampy pose="love" size={96} />
+        <Text style={styles.noteText}>A little care,{"\n"}just for you.</Text>
+      </View>
+
+      <ActionSheet
+        visible={optionsOpen}
+        caption="Demo options"
+        onDismiss={() => setOptionsOpen(false)}
+        actions={[
+          {
+            label: "Reset demo",
+            onPress: () => {
+              setOptionsOpen(false);
+              resetDemo();
+              router.replace("/");
+            },
+          },
+          { label: "Cancel", onPress: () => setOptionsOpen(false) },
+        ]}
+      />
 
       <ConfirmDialog
         visible={confirmSignOut}
@@ -104,32 +151,49 @@ export default function SettingsScreen() {
   );
 }
 
-function SettingsCard({ children, onPress, label, half }: { children: ReactNode; onPress: () => void; label: string; half?: boolean }) {
+function SettingsRow({ children, onPress, label, separator }: { children: ReactNode; onPress: () => void; label: string; separator?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.card, half && { flex: 1, minHeight: 170 }, pressed && { backgroundColor: colors.bgSunken }]}
+      style={({ pressed }) => [styles.row, separator && styles.separator, pressed && { backgroundColor: colors.bgSunken }]}
     >
       {children}
+      <Ionicons name="chevron-forward" size={17} color={colors.textSecondary} accessible={false} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  more: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: spacing.lg, paddingBottom: 20, marginBottom: spacing.lg },
+  avatar: { backgroundColor: colors.actionSoft },
+  avatarText: { fontFamily: type.h1.fontFamily, fontSize: 28 },
+  profileCopy: { flex: 1, minWidth: 0 },
+  name: { ...type.h1, color: colors.textPrimary },
+  username: { ...type.labelSmall, fontFamily: type.body.fontFamily, color: colors.textSecondary, marginTop: 3 },
+  editProfile: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, minHeight: 44 },
+  editProfileText: { ...type.labelSmall, color: colors.textLink },
+  sectionTitle: { ...type.overline, color: colors.textSecondary, marginBottom: 10 },
+  group: {
     backgroundColor: colors.bgSurface,
     borderWidth: 1,
     borderColor: colors.borderDefault,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    borderRadius: 18,
+    paddingHorizontal: spacing.md,
   },
-  wideRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72 },
-  pair: { flexDirection: "row", gap: spacing.sm },
-  tileTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md },
-  cardTitle: { ...type.h3, color: colors.textPrimary },
-  cardSub: { ...type.caption, color: colors.textSecondary, marginTop: 4 },
-  reset: { ...type.caption, color: colors.textPlaceholder, textAlign: "center", paddingVertical: spacing.xs },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 80, paddingVertical: 15 },
+  separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderDefault },
+  iconTile: { width: 38, height: 38, borderRadius: 11, backgroundColor: colors.accentChestnutSoft, alignItems: "center", justifyContent: "center" },
+  ringIcon: { backgroundColor: colors.accentPistachioSoft },
+  rowCopy: { flex: 1, minWidth: 0 },
+  rowTitle: { ...type.body, fontFamily: type.labelSmall.fontFamily, color: colors.textPrimary },
+  rowSubtitle: { ...type.caption, lineHeight: 18, color: colors.textSecondary, marginTop: 3 },
+  ringStatus: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, marginTop: 3 },
+  ringStatusText: { marginTop: 0, flexShrink: 1 },
+  note: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.lg, paddingVertical: spacing.xxs },
+  noteText: { ...type.hand, fontSize: 25, lineHeight: 29, color: colors.textAccent, flexShrink: 1 },
+  signOut: { alignSelf: "center", minHeight: 48, paddingHorizontal: spacing.lg, justifyContent: "center", borderRadius: radius.md },
+  signOutText: { ...type.body, fontSize: 14, color: colors.danger },
 });
