@@ -10,11 +10,15 @@ import { Envelope } from "@/components/Envelope";
 import { Stampy } from "@/components/Stampy";
 import { useLetters } from "@/state/LettersContext";
 import { colors, spacing, type } from "@/theme/tokens";
+import { isDateLocked } from "@/data/letters";
+import { goToLetters } from "@/state/goToLetters";
 
 const OPENING_MS = 1600;
 
 export default function LetterOnTheMat() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `back` is set when opened from a received collection, so leaving returns there.
+  // `open` is set after "Open it now" on a locked feeling letter: the envelope opens by itself.
+  const { id, back, open: openNow } = useLocalSearchParams<{ id: string; back?: string; open?: string }>();
   const { getLetter, markOpened } = useLetters();
   const letter = getLetter(id);
   const [opening, setOpening] = useState(false);
@@ -24,18 +28,28 @@ export default function LetterOnTheMat() {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  if (!letter) return <Redirect href="/letters" />;
+  useEffect(() => {
+    if (openNow && letter && !isDateLocked(letter)) open();
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Date letters can’t be opened before their day.
+  if (!letter || isDateLocked(letter)) return <Redirect href="/letters" />;
+  // A feeling letter opened early, before Stampy brought it.
+  const early = letter.status === "locked";
+  const forWhen = letter.openWhen.startsWith("you ") ? `for when ${letter.openWhen}` : `for ${letter.openWhen}`;
 
   const open = () => {
     setOpening(true);
     timer.current = setTimeout(() => {
       markOpened(letter.id);
-      router.replace({ pathname: "/letter/[id]/listen", params: { id: letter.id } });
+      router.replace({ pathname: "/letter/[id]/listen", params: back ? { id: letter.id, back } : { id: letter.id } });
     }, OPENING_MS);
   };
 
   // "Not now" keeps the letter sealed and drops the user in their Letters inbox (HE #6).
-  const notNow = () => router.replace("/letters");
+  const notNow = () => (back ? router.back() : goToLetters());
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
@@ -46,23 +60,25 @@ export default function LetterOnTheMat() {
         </Text>
         <Envelope opening={opening} peekText={letter.peek} />
         <Text style={styles.status} accessibilityLiveRegion="polite">
-          {opening ? "Opening your letter…" : `Ready to open · for ${letter.openWhen}`}
+          {opening ? "Opening your letter…" : early ? `Sealed · ${forWhen}` : `Ready to open · for ${letter.openWhen}`}
         </Text>
       </View>
 
       <View style={styles.stampy}>
-        <Text style={styles.hand}>{opening ? "Ta-da!" : `${letter.from} left this for you!`}</Text>
+        <Text style={styles.hand}>{opening ? "Ta-da!" : early ? "Open it whenever you need it." : `${letter.from} left this for you!`}</Text>
         <Stampy pose="wave" size={136} />
       </View>
 
       <View style={styles.cta}>
         <Button
-          label={opening ? "Opening…" : "Open"}
+          label={opening ? "Opening…" : early ? "Open it now" : "Open"}
           onPress={open}
           disabled={opening}
           accessibilityHint="Breaks the seal and plays the letter"
         />
-        {!opening && <Button label="Not now" variant="text" onPress={notNow} accessibilityHint="Keeps it sealed in your Letters" />}
+        {!opening && (
+          <Button label={early ? "Save it for later" : "Not now"} variant="text" onPress={notNow} accessibilityHint="Keeps it sealed in your Letters" />
+        )}
       </View>
     </SafeAreaView>
   );

@@ -11,8 +11,8 @@ type Props = {
   onClose: () => void;
 };
 
-// One-button info card in the app's own style. Used instead of Alert.alert, which shows
-// the system popup on phones but does nothing on web (so the preview's "?" didn't work).
+// One-button info card in the app’s own style. Used instead of Alert.alert, which shows
+// the system popup on phones but does nothing on web (so the preview’s "?" didn’t work).
 export function InfoDialog({ visible, overline, title, message, buttonLabel = "Got it", onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
   overline: { ...type.overline, color: colors.textAccent, marginBottom: spacing.xs },
   title: { ...type.h2, color: colors.textPrimary, marginBottom: spacing.xs },
   message: { ...type.body, color: colors.textSecondary, marginBottom: spacing.lg },
-  btn: { height: 48, borderRadius: radius.lg, backgroundColor: colors.actionPrimary, alignItems: "center", justifyContent: "center" },
+  btn: { height: 48, borderRadius: radius.md, backgroundColor: colors.actionPrimary, alignItems: "center", justifyContent: "center" },
 });

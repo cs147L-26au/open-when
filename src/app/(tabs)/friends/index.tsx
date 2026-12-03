@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
-import { IconBadge } from "@/components/IconBadge";
+import { EmptyState } from "@/components/EmptyState";
 import { Toast } from "@/components/Toast";
 import { useFriends } from "@/state/FriendsContext";
 import { useLetters } from "@/state/LettersContext";
@@ -24,7 +24,7 @@ export default function FriendsScreen() {
       overlay={<Toast message={notice} />}
       right={
         <Pressable onPress={() => router.push("/friends/add")} accessibilityRole="button" accessibilityLabel="Add friend" style={styles.headerAction}>
-          <Ionicons name="person-add-outline" size={24} color={colors.textLink} />
+          <Ionicons name="person-add-outline" size={24} color={colors.iconDefault} />
         </Pressable>
       }
     >
@@ -40,16 +40,13 @@ export default function FriendsScreen() {
         <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
       </Pressable>
       {friends.length === 0 ? (
-        <View style={styles.empty}>
-          <IconBadge icon="heart-outline" size={48} round />
-          <Text style={styles.emptyTitle}>No friends yet</Text>
-          <Text style={styles.emptyMsg}>Add someone you know to start exchanging letters.</Text>
+        <EmptyState pose="wave" title="No friends yet" message="Add someone you know to start exchanging letters.">
           <Button label="Add a friend" onPress={() => router.push("/friends/add")} style={{ marginTop: spacing.md }} />
-        </View>
+        </EmptyState>
       ) : (
         <>
           <Text style={styles.heading} accessibilityRole="header">
-            Your friends
+            YOUR FRIENDS
           </Text>
           {friends.map((f) => (
             <Pressable
@@ -59,7 +56,7 @@ export default function FriendsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${f.name}, @${f.username}`}
             >
-              <Avatar initials={f.initials} source={f.avatar} size={56} />
+              <Avatar initials={f.initials} source={f.avatar} size={48} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{f.name}</Text>
                 <Text style={styles.handle}>@{f.username}</Text>
@@ -83,18 +80,15 @@ const styles = StyleSheet.create({
   requestsLabel: { ...type.button, color: colors.textPrimary, flex: 1 },
   countBadge: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", backgroundColor: colors.actionSoft },
   count: { ...type.labelSmall, color: colors.textLink },
-  heading: { ...type.overline, color: colors.textSecondary, marginBottom: spacing.xs },
+  heading: { ...type.overline, color: colors.textAccent, marginBottom: spacing.xs },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     paddingVertical: spacing.md,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderDefault,
   },
-  name: { ...type.h3, color: colors.textPrimary },
-  handle: { ...type.body, color: colors.textSecondary, marginTop: 2 },
-  empty: { alignItems: "center", paddingTop: spacing.xl, gap: spacing.xs },
-  emptyTitle: { ...type.h2, color: colors.textPrimary, marginTop: spacing.xs },
-  emptyMsg: { ...type.body, color: colors.textSecondary, textAlign: "center", maxWidth: 260 },
+  name: { ...type.h3, fontSize: 16, color: colors.textPrimary },
+  handle: { ...type.caption, color: colors.textSecondary, marginTop: 2 },
 });

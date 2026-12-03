@@ -1,11 +1,13 @@
 // Add friend: search by username → found / no one found / already connected → send request.
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { ComponentRef, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
+import { EmptyState } from "@/components/EmptyState";
 import { IconBadge } from "@/components/IconBadge";
 import { TextField } from "@/components/TextField";
 import type { Friend } from "@/data/compose";
@@ -97,15 +99,15 @@ export default function AddFriend() {
     );
   } else if (result?.kind === "none" || result?.kind === "self") {
     body = (
-      <View style={styles.empty}>
-        <IconBadge icon="heart-outline" size={48} round />
-        <Text style={styles.emptyTitle}>{result.kind === "self" ? "That’s you!" : "No one found"}</Text>
-        <Text style={styles.emptyMsg}>
-          {result.kind === "self"
+      <EmptyState
+        pose={result.kind === "self" ? "happy" : "sleeping"}
+        title={result.kind === "self" ? "That’s you!" : "No one found"}
+        message={
+          result.kind === "self"
             ? "Search for a friend’s username to add them."
-            : `No account matches @${result.query}. Check the spelling and try again.`}
-        </Text>
-      </View>
+            : `No account matches @${result.query}. Check the spelling and try again.`
+        }
+      />
     );
     footer = <Button label="Try again" onPress={changeSearch} />;
   } else {
@@ -130,7 +132,24 @@ export default function AddFriend() {
         onSubmitEditing={search}
         autoFocus
       />
-      {!result && <Text style={styles.help}>Ask your friend for the username on their profile.</Text>}
+      {!result && (
+        <>
+          <Text style={styles.help}>Ask your friend for the username on their profile.</Text>
+          <Pressable
+            onPress={() => router.push("/friends/contacts")}
+            accessibilityRole="button"
+            accessibilityLabel="Find friends from your contacts"
+            style={({ pressed }) => [styles.contacts, pressed && { backgroundColor: colors.bgSunken }]}
+          >
+            <IconBadge icon="call-outline" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.contactsTitle}>Find from contacts</Text>
+              <Text style={styles.handle}>See who you know is already on Open When</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+          </Pressable>
+        </>
+      )}
       <View style={{ marginTop: spacing.md }}>{body}</View>
     </ComposeScaffold>
   );
@@ -139,13 +158,16 @@ export default function AddFriend() {
 const styles = StyleSheet.create({
   intro: { ...type.body, color: colors.textSecondary, marginBottom: spacing.md },
   help: { ...type.caption, color: colors.textSecondary, marginTop: spacing.sm },
+  contacts: {
+    flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.lg,
+    backgroundColor: colors.bgSurface, borderWidth: 1, borderColor: colors.borderDefault,
+    borderRadius: radius.lg, padding: spacing.md,
+  },
+  contactsTitle: { ...type.button, color: colors.textPrimary },
   heading: { ...type.h3, color: colors.textPrimary, marginBottom: spacing.xs },
   card: { backgroundColor: colors.bgSurface, borderWidth: 1, borderColor: colors.borderDefault, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   person: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   name: { ...type.h3, fontSize: 16, color: colors.textPrimary },
   handle: { ...type.caption, color: colors.textSecondary },
   note: { ...type.body, color: colors.textSecondary },
-  empty: { alignItems: "center", paddingTop: spacing.lg, gap: spacing.xs },
-  emptyTitle: { ...type.h2, color: colors.textPrimary, marginTop: spacing.xs },
-  emptyMsg: { ...type.body, color: colors.textSecondary, textAlign: "center", maxWidth: 280 },
 });

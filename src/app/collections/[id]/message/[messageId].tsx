@@ -1,5 +1,5 @@
 // Complex task: view one message in a collection (Figma "View message", "View message (draft collection)").
-// Draft collections can edit, move, or delete it; sent ones can edit or delete it until it's opened.
+// Draft collections can edit, move, or delete it; sent ones can edit or delete it until it’s opened.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -37,10 +37,10 @@ export default function ViewCollectionMessage() {
 
   return (
     <ComposeScaffold
-      title="Letter"
+      title="Your letter"
       bottom={
         locked ? (
-          <StampyLine text={sent ? "I'm guarding this until it opens." : "Still yours until you send."} pose="happy" />
+          <StampyLine text={sent ? "I’m guarding this until it opens." : "Still yours until you send."} pose="happy" />
         ) : undefined
       }
       footer={
@@ -64,7 +64,7 @@ export default function ViewCollectionMessage() {
                   onPress={() => router.push({ pathname: "/collections/[id]/move", params: { id: collection.id, messageId: message.id } })}
                 />
               )}
-              <Button label="Delete letter" variant="text" style={{ flex: 1 }} onPress={() => setConfirmDelete(true)} />
+              <Button label="Delete" variant="danger" style={{ flex: 1 }} onPress={() => setConfirmDelete(true)} />
             </View>
           )}
           <Button label="Done" onPress={() => router.back()} />
@@ -100,12 +100,13 @@ export default function ViewCollectionMessage() {
             : "It’s removed from this collection and deleted from Open When for good. You can’t undo this."
         }
         cancelLabel="Keep"
+        destructive
         confirmLabel="Delete letter"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
           setConfirmDelete(false);
           deleteMessage(collection.id, message.id);
-          showNotice("Letter deleted");
+          showNotice(`Letter to ${friend.name} deleted`);
           router.back();
         }}
       />

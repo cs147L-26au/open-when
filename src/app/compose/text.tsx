@@ -1,6 +1,6 @@
 // Moderate task: write a text letter.
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useNavigation } from "expo-router";
+import { ComponentRef, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -14,6 +14,28 @@ export default function WriteText() {
   const { draft, update, isEditing } = useCompose();
   const [focused, setFocused] = useState(false);
   const [emptyError, setEmptyError] = useState(false);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const navigation = useNavigation();
+
+  // Open the keyboard once the screen has finished sliding in. Focusing during the push
+  // (autoFocus) raised the keyboard mid-animation and made the layout jump.
+  useEffect(() => {
+    if (draft.text) return;
+    let done = false;
+    const focus = () => {
+      if (done) return;
+      done = true;
+      input.current?.focus();
+    };
+    const sub = navigation.addListener("transitionEnd" as never, focus);
+    const fallback = setTimeout(focus, 500);
+    return () => {
+      sub();
+      clearTimeout(fallback);
+    };
+    // Only on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const friend = getFriend(draft.toId);
   const length = draft.text.length;
   const over = length - TEXT_LIMIT;
@@ -35,6 +57,7 @@ export default function WriteText() {
       <RecipientHeader toId={draft.toId} openWhen={draft.openWhen} />
       <View style={[styles.box, focused && { borderColor: colors.borderAccent }, bad && { borderColor: colors.danger }]}>
         <TextInput
+          ref={input}
           value={draft.text}
           onChangeText={(text) => {
             setEmptyError(false);
@@ -43,7 +66,6 @@ export default function WriteText() {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           multiline
-          autoFocus={!draft.text}
           placeholder={`Write something ${friend?.name ?? "they"} will be glad to open…`}
           placeholderTextColor={colors.textPlaceholder}
           style={styles.input}
@@ -77,7 +99,7 @@ const styles = StyleSheet.create({
     minHeight: 220,
     paddingBottom: 32,
   },
-  input: { ...type.bodyLarge, fontSize: 16, lineHeight: 24, color: colors.textPrimary, padding: spacing.md, minHeight: 188 },
+  input: { ...type.bodyLarge, color: colors.textPrimary, padding: spacing.md, minHeight: 188 },
   counter: { ...type.caption, color: colors.textSecondary, position: "absolute", right: spacing.md, bottom: spacing.sm },
   error: { ...type.labelSmall, color: colors.danger, marginTop: spacing.xs },
 });

@@ -55,20 +55,21 @@ export default function CollectionScreen() {
       }
       overlay={<Toast message={notice} />}
       footer={
-        <>
-          <Button label="Add letter" icon="add" variant="outline" onPress={addMessage} />
-          {!sent && (
+        // Sent collections are already with your friend, so new letters can’t be slipped in.
+        sent ? undefined : (
+          <>
+            <Button label="Add letter" icon="add" variant="outline" onPress={addMessage} />
             <Button
               label="Send collection"
               disabled={empty}
               onPress={() => setConfirmSend(true)}
               accessibilityHint={empty ? "Add a letter first" : undefined}
             />
-          )}
-        </>
+          </>
+        )
       }
     >
-      <Text style={styles.title} accessibilityRole="header">
+      <Text style={styles.title} accessibilityRole="header" numberOfLines={3}>
         {collection.name}
       </Text>
       <Text style={styles.to}>To {friend.name}</Text>
@@ -100,7 +101,7 @@ export default function CollectionScreen() {
         onDismiss={() => setOptions(false)}
         actions={[
           {
-            label: "Edit name or recipient",
+            label: sent ? "Edit name" : "Edit name or recipient",
             onPress: () => {
               setOptions(false);
               router.push({ pathname: "/collections/[id]/edit", params: { id: collection.id } });
@@ -130,6 +131,19 @@ export default function CollectionScreen() {
               setMessageOptions(null);
             },
           },
+          // Same choices as the letter’s own screen: drafts can move a letter elsewhere.
+          ...(sent
+            ? []
+            : [
+                {
+                  label: "Move letter",
+                  onPress: () => {
+                    if (messageOptions)
+                      router.push({ pathname: "/collections/[id]/move", params: { id: collection.id, messageId: messageOptions.id } });
+                    setMessageOptions(null);
+                  },
+                },
+              ]),
           {
             label: "Delete letter",
             tone: "danger",
@@ -144,10 +158,10 @@ export default function CollectionScreen() {
 
       <ConfirmDialog
         visible={confirmSend}
-        overline="READY?"
+        overline="READY TO SEND"
         title="Send this collection?"
-        message="Each letter unlocks on its own day or mood. You can still view, edit, or delete it after it’s sent."
-        confirmLabel="Send"
+        message={`Each letter unlocks on its own day or mood. You can edit or delete letters until ${friend.name} opens them.`}
+        confirmLabel="Send collection"
         onCancel={() => setConfirmSend(false)}
         onConfirm={() => {
           setConfirmSend(false);
@@ -161,11 +175,12 @@ export default function CollectionScreen() {
         title="Delete this collection?"
         message={
           sent
-            ? "Letters that are still locked for your recipient won’t be delivered. You can’t undo this."
+            ? `${friend.name} won’t get any letters that are still locked. You can’t undo this.`
             : "Its letters are deleted too. You can’t undo this."
         }
         cancelLabel="Keep"
-        confirmLabel="Delete"
+        destructive
+        confirmLabel="Delete collection"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
           setConfirmDelete(false);
@@ -184,12 +199,13 @@ export default function CollectionScreen() {
             : "It’s removed from this collection and deleted from Open When for good. You can’t undo this."
         }
         cancelLabel="Keep"
+        destructive
         confirmLabel="Delete letter"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           if (pendingDelete) deleteMessage(collection.id, pendingDelete.id);
           setPendingDelete(null);
-          showNotice("Letter deleted");
+          showNotice(`Letter to ${friend.name} deleted`);
         }}
       />
     </ComposeScaffold>
@@ -241,7 +257,7 @@ function MessageRow({ collection, message: m, onOptions }: RowProps) {
 const styles = StyleSheet.create({
   title: { ...type.h2, color: colors.textPrimary },
   to: { ...type.body, color: colors.textPrimary, marginTop: 2 },
-  overline: { ...type.overline, color: colors.textSecondary, marginTop: spacing.md, marginBottom: spacing.xs },
+  overline: { ...type.overline, color: colors.textAccent, marginTop: spacing.md, marginBottom: spacing.xs },
   row: {
     flexDirection: "row",
     alignItems: "center",

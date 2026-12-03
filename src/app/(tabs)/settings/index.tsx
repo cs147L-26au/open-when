@@ -1,11 +1,13 @@
 // Settings – preferences and account.
 import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
 import { ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ActionSheet } from "@/components/ActionSheet";
 import { Avatar } from "@/components/Avatar";
+import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Stampy } from "@/components/Stampy";
@@ -36,7 +38,6 @@ export default function SettingsScreen() {
     <ComposeScaffold
       title="Settings"
       onBack={null}
-      headerDivider={false}
       inTabs
       right={
         <Pressable
@@ -45,19 +46,12 @@ export default function SettingsScreen() {
           accessibilityRole="button"
           accessibilityLabel="More options"
         >
-          <Ionicons name="ellipsis-horizontal" size={22} color={colors.iconDefault} accessible={false} />
+          <Ionicons name="ellipsis-horizontal" size={24} color={colors.iconDefault} accessible={false} />
         </Pressable>
       }
       overlay={<Toast message={notice} />}
       footer={
-        <Pressable
-          onPress={() => setConfirmSignOut(true)}
-          style={({ pressed }) => [styles.signOut, pressed && { backgroundColor: colors.bgSunken }]}
-          accessibilityRole="button"
-          accessibilityLabel="Sign out"
-        >
-          <Text style={styles.signOutText}>Sign out</Text>
-        </Pressable>
+        <Button label="Sign out" variant="danger" onPress={() => setConfirmSignOut(true)} />
       }
     >
       <View style={styles.profile}>
@@ -96,7 +90,7 @@ export default function SettingsScreen() {
         </SettingsRow>
         <SettingsRow separator onPress={() => router.push("/settings/ring")} label={`Your ring, ${ringConnected ? "connected" : "not connected"}`}>
           <View style={[styles.iconTile, styles.ringIcon]}>
-            <Ionicons name="ellipse-outline" size={21} color={colors.textLink} accessible={false} />
+            <MaterialCommunityIcons name="ring" size={21} color={colors.textLink} accessible={false} />
           </View>
           <View style={styles.rowCopy}>
             <Text style={styles.rowTitle}>Your ring</Text>
@@ -160,7 +154,7 @@ function SettingsRow({ children, onPress, label, separator }: { children: ReactN
       style={({ pressed }) => [styles.row, separator && styles.separator, pressed && { backgroundColor: colors.bgSunken }]}
     >
       {children}
-      <Ionicons name="chevron-forward" size={17} color={colors.textSecondary} accessible={false} />
+      <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} accessible={false} />
     </Pressable>
   );
 }
@@ -175,12 +169,12 @@ const styles = StyleSheet.create({
   username: { ...type.labelSmall, fontFamily: type.body.fontFamily, color: colors.textSecondary, marginTop: 3 },
   editProfile: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, minHeight: 44 },
   editProfileText: { ...type.labelSmall, color: colors.textLink },
-  sectionTitle: { ...type.overline, color: colors.textSecondary, marginBottom: 10 },
+  sectionTitle: { ...type.overline, color: colors.textAccent, marginBottom: 10 },
   group: {
     backgroundColor: colors.bgSurface,
     borderWidth: 1,
     borderColor: colors.borderDefault,
-    borderRadius: 18,
+    borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 80, paddingVertical: 15 },
@@ -193,7 +187,5 @@ const styles = StyleSheet.create({
   ringStatus: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, marginTop: 3 },
   ringStatusText: { marginTop: 0, flexShrink: 1 },
   note: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.lg, paddingVertical: spacing.xxs },
-  noteText: { ...type.hand, fontSize: 25, lineHeight: 29, color: colors.textAccent, flexShrink: 1 },
-  signOut: { alignSelf: "center", minHeight: 48, paddingHorizontal: spacing.lg, justifyContent: "center", borderRadius: radius.md },
-  signOutText: { ...type.body, fontSize: 14, color: colors.danger },
+  noteText: { ...type.hand, color: colors.textAccent, flexShrink: 1 },
 });

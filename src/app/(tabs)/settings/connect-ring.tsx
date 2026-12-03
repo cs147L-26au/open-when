@@ -1,7 +1,7 @@
 // Connect your ring – device found. Pairing is simulated: a short search, then connect.
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -15,6 +15,11 @@ export default function ConnectRing() {
   const { showNotice } = useLetters();
   const [found, setFound] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  // Cleared on leave, so Cancel (or back) mid-connect doesn’t connect the ring and pop a second screen.
+  const pairing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (pairing.current) clearTimeout(pairing.current);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setFound(true), 1200);
@@ -23,7 +28,7 @@ export default function ConnectRing() {
 
   const connect = () => {
     setConnecting(true);
-    setTimeout(() => {
+    pairing.current = setTimeout(() => {
       setRingConnected(true);
       showNotice("Ring connected");
       router.back();
@@ -37,7 +42,7 @@ export default function ConnectRing() {
       footer={
         <>
           <Button label={connecting ? "Connecting…" : "Connect ring"} onPress={connect} disabled={!found || connecting} />
-          <Button label="Cancel" variant="text" onPress={() => router.back()} />
+          <Button label="Cancel" variant="text" onPress={() => router.back()} disabled={connecting} />
         </>
       }
     >

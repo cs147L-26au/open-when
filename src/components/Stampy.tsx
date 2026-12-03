@@ -16,7 +16,7 @@ export function Stampy({
   style,
 }: {
   pose: StampyPose;
-  /** Height in points; width follows the art's aspect ratio. */
+  /** Height in points; width follows the art’s aspect ratio. */
   size: number;
   style?: StyleProp<ImageStyle>;
 }) {

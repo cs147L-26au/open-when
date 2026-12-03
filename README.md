@@ -1,159 +1,85 @@
-# CS 147L final project starter
+# Open When
 
-A minimal Expo SDK 58 + TypeScript app with Expo Router.
+**Time-locked letters between friends.** Write a text, voice, or photo letter that stays sealed
+until a day you pick or until your friend's smart ring senses they're stressed, sad, lonely, happy,
+or calm. Bundle several letters into a **collection** for a big moment, like a move or finals week.
 
-## Start with Expo Go
+CS 147L Autumn 2026 hi-fi prototype. Built with Expo SDK 58, Expo Router, and TypeScript.
 
-Use **Node.js 22.23.3** and npm. In this directory, run:
+**Team:** Imogen Lee, Fiona Han, Preethika Pavirala, Vinaya Sharma
+
+## Task flows
+
+| Task | Flow | Where to start |
+| --- | --- | --- |
+| Simple | Open and listen to a letter that just unlocked | Lock screen → tap the notification from Pri |
+| Moderate | Send an "open when" letter to a friend | Letters → **Write a letter** |
+| Complex | Build a collection of letters and send it | Collections → **New collection** |
+
+Also in the app: Friends (find people by username or from your contacts, accept requests), the Sent tab
+(edit or delete a letter until it's opened), drafts, and Settings (profile, notifications, and the ring).
+
+## Run it
+
+Use **Node.js 22.23.3** and npm:
 
 ```sh
 npm install
 npm start
 ```
 
-Make sure you have an **SDK 58-compatible Expo Go** app installed on your phone.
-Scan the QR code with your phone and edit `src/app/index.tsx`. Keep the computer
-and phone on the same network. If the network blocks local connections, try
-`npm start -- --tunnel` and follow any CLI setup prompts.
+Scan the QR code with an **SDK 58 Expo Go** app. Keep your phone and computer on the same network.
+If the network blocks local connections (common on campus Wi-Fi), use `npm run start:tunnel`.
 
-## The two application files
+To use the development build instead (needed for live voice transcription), install the group's
+dev build and run `npm run start:dev`. See [Builds](#builds).
+
+**Reset the demo:** Settings → **⋯** → Reset demo puts every letter, friend, and collection back to the start.
+
+## Prototype limitations ("Wizard of Oz")
+
+- **No backend.** Friends, letters, and collections are hard-coded in `src/data/` and kept in memory.
+  Restarting the app resets everything.
+- **Today is always your first day.** Pri's letter is unlocked on launch, and seeded dates are relative
+  to the phone's current date so they stay believable whenever you demo.
+- **The ring is simulated.** Pairing is a short fake search, and mood letters never unlock by themselves.
+- **Contacts are simulated.** Find from contacts uses a built-in list and never reads your phone's contacts.
+- **Notifications are faked** by the lock screen at app launch, so every tester starts in the same place.
+- **Voice transcription** works only in the development build. Expo Go records audio without live text.
+- **Received letters** play the same sample voice note.
+
+## Project layout
 
 ```text
-src/app/_layout.tsx    Router outlet; replace it with your own navigation layout
-src/app/index.tsx      Initial screen; replace it with your own UI
+src/app/          Screens (Expo Router). (tabs)/ holds Collections, Letters, Friends, and Settings.
+src/app/compose/  Moderate task: writing, recording, or photographing a letter.
+src/app/collections/  Complex task: building and sending a collection.
+src/components/   Shared UI (buttons, dialogs, dropdowns, Stampy the mascot).
+src/data/         Seeded data and copy helpers.
+src/state/        React contexts for letters, compose, collections, friends, and the account.
+src/theme/        Design tokens (colors, type, spacing).
 ```
 
-Route files go in `src/app/`. Put reusable components, helpers, and API/database
-code outside that directory.
+## Builds
 
-## Move to your group's development build
-
-**Before shared or EAS builds, the teaching team must configure your group.**
-The `com.example.cs147lfinalstarter` identifiers in `app.json` are placeholders
-for local native builds. The teaching team will push a commit that replaces both `ios.bundleIdentifier` and
-`android.package` with your group's unique identifiers and sets the Expo owner,
-EAS project ID (`extra.eas.projectId`), slug, and URL scheme. Do not register the
-placeholder identifiers for your group's app.
-
-After that configuration, one build leader installs the development client:
+The EAS project, bundle identifiers, and scheme in `app.json` were set by the teaching team. Sign in
+with your own invited Expo account, then:
 
 ```sh
-npx expo install expo-dev-client
-```
-
-Commit both `package.json` and `package-lock.json`. Teammates pull those changes
-and run `npm ci`. Build and install the matching development app as described
-below, then start its server:
-
-```sh
-npm run start:dev
-```
-
-Scan the QR code to open your installed development app. 
-
-## For build leaders: generate builds
-
-After the teaching team configures your EAS project and you have installed
-`expo-dev-client`, sign in with **your own invited Expo account**:
-
-```sh
-npx eas-cli@latest login
-npx eas-cli@latest whoami
-npx eas-cli@latest project:info
-```
-
-Confirm that the owner and project are your assigned group. Run only the command
-for the platform and kind of build you need:
-
-```sh
-# Development app for a physical device; loads code from a development server.
+# Development app for a physical device
 npx eas-cli@latest build --profile development --platform ios
-npx eas-cli@latest build --profile development --platform android
-
-# Standalone preview; bundles the current code for independent testing.
+# Standalone preview (bundles the current code)
 npx eas-cli@latest build --profile preview --platform ios
-npx eas-cli@latest build --profile preview --platform android
+# Development app on TestFlight
+npx eas-cli@latest build --profile development-testflight --platform ios --auto-submit
 ```
 
-Share the resulting installation link. Physical iOS devices must be registered
-in the class Apple Developer account's provisioning profile, which the teaching team will contact you about.
+Rebuild the development app after adding native libraries or changing native config (including the
+splash screen in `app.json`).
 
-**One app identity:** The profiles use the same app identifiers. Installing a
-preview replaces the development app on that device. Reinstall the development
-app before returning to `npm run start:dev`.
-
-### Development builds for simulators
-
-An iPhone build cannot run in an iOS Simulator. For a simulator development app,
-use the separate profile, then install the completed simulator build:
-
-```sh
-npx eas-cli@latest build --profile development-simulator --platform ios
-npx eas-cli@latest build:run --platform ios
-```
-
-Select the simulator build when prompted, then use `npm run start:dev` and press
-`i`. For Android, install the development APK on your emulator and press `a`.
-
-Alternatively, with the native development tools installed and your group's
-configuration ready, build and install locally:
-
-```sh
-npx expo run:ios
-npx expo run:android
-```
-
-These commands compile native apps. They differ from `npm run ios` and
-`npm run android`, which open Expo Go. Rebuild your development app after adding
-native libraries or changing native configuration.
-
-## Replace the placeholder branding
-
-Change `expo.name` in `app.json`. Replace `assets/icon.png`,
-`assets/adaptive-icon.png`, and `assets/splash-icon.png` with your own PNGs. The
-included images are all 1024 x 1024; the app icon is opaque and the adaptive/splash
-images have transparent backgrounds. Adjust the splash plugin's background color
-and image width in `app.json` as needed.
-
-Verify the installed icon and splash screen in a **preview build**. Rebuild after
-changing these native assets.
-
-## Checks and credentials
+## Checks
 
 ```sh
 npm run typecheck
 npx expo install --check
-npx expo-doctor@latest
 ```
-
-Keep passwords, signing files, and server-side keys out of the repository.
-
-## Reference
-
-- [Expo CLI launch targets](https://docs.expo.dev/more/expo-cli/)
-- [Start developing and Expo Go sign-in](https://docs.expo.dev/get-started/start-developing/)
-- [SDK 58 release notes and tunnels](https://expo.dev/changelog/sdk-58)
-- [Expo Router setup](https://docs.expo.dev/router/installation/)
-- [Development builds](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Build profiles](https://docs.expo.dev/build/eas-json/)
-- [iOS Simulator builds](https://docs.expo.dev/build-reference/simulators/)
-- [Internal distribution](https://docs.expo.dev/build/internal-distribution/)
-- [Splash screen and app icon](https://docs.expo.dev/develop/user-interface/splash-screen-and-app-icon/)
-- [Environment variables](https://docs.expo.dev/guides/environment-variables/)
-
-## Moderate task: send an open when to a friend
-
-Tap **+** on Letters to start. The flow lives in `src/app/compose/` (New message → date or mood →
-text, voice, or photo → review → Sealed and sent), plus `src/app/sealed/[id].tsx` and
-`src/app/sent/[id].tsx` for viewing, editing, and deleting a sent letter.
-
-Wizard-of-Oz parts, so every test runs the same:
-
-- "Today" is always Mon, Nov 16, 2026 (`PROTOTYPE_TODAY` in `src/data/compose.ts`).
-- Voice uses the real microphone. If permission is denied it records a simulated clip instead,
-  and the transcript is a written sample the tester can edit.
-- The camera and photo library use built-in illustrated photos (`src/components/SamplePhoto.tsx`).
-
-**Reset demo** on the Profile tab also clears sent letters and drafts.
-The microphone permission text was added to `app.json`, so dev builds need a rebuild to pick it up.
-Expo Go works without one.

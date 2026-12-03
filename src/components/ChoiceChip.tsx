@@ -32,5 +32,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
   },
-  on: { backgroundColor: colors.bgInverse, borderColor: colors.bgInverse, borderRadius: radius.lg },
+  on: { backgroundColor: colors.bgInverse, borderColor: colors.bgInverse },
 });

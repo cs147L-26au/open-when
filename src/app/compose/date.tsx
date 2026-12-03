@@ -1,5 +1,6 @@
 // Moderate task: choose the day and time a letter unlocks. Hi-fi version of the Figma "Choose a date" preview.
-// Tap a day, set the time underneath (in the recipient's time zone), then Done. Time starts at 9:00 AM.
+// Tap a day, set the time underneath (in the recipient’s time zone), then Done. Starts on tomorrow at
+// 9:00 AM, so the default can be kept as is. Today works too, as long as the time hasn’t passed.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -8,7 +9,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { TimePicker } from "@/components/TimePicker";
-import { DEFAULT_TIME, fromISO, getFriend, longDate, MONTHS_LONG, PROTOTYPE_TODAY, timeLabel, toISO } from "@/data/compose";
+import { daysFromToday, DEFAULT_TIME, fromISO, getFriend, longDate, MONTHS_LONG, PROTOTYPE_TODAY, timeLabel, toISO } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
 import { colors, spacing, type } from "@/theme/tokens";
 
@@ -18,10 +19,10 @@ export default function ChooseDate() {
   const { draft, update } = useCompose();
   const today = fromISO(PROTOTYPE_TODAY);
   const current = draft.openWhen?.type === "date" ? draft.openWhen : undefined;
-  // Kept here until Done, so backing out leaves the letter's date and time as they were.
-  const [selected, setSelected] = useState<string | undefined>(current?.date);
+  // Kept here until Done, so backing out leaves the letter’s date and time as they were.
+  const [selected, setSelected] = useState(current?.date ?? daysFromToday(1));
   const [time, setTime] = useState(current?.time ?? DEFAULT_TIME);
-  const start = selected ? fromISO(selected) : today;
+  const start = fromISO(selected);
   const [month, setMonth] = useState(new Date(start.getFullYear(), start.getMonth(), 1));
   const friend = getFriend(draft.toId);
 
@@ -36,8 +37,13 @@ export default function ChooseDate() {
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(y, m, i + 1)),
   ];
 
+  // Today only counts if the unlock time is still ahead.
+  const now = new Date();
+  const nowTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const timePassed = selected === PROTOTYPE_TODAY && time <= nowTime;
+
   const done = () => {
-    if (!selected) return;
+    if (timePassed) return;
     update({ openWhen: { type: "date", date: selected, time } });
     router.back();
   };
@@ -49,8 +55,8 @@ export default function ChooseDate() {
       title="Choose a date"
       footer={
         <Button
-          label={selected ? `Opens ${longDate(selected)} · ${timeLabel(time)}` : "Pick a day"}
-          disabled={!selected}
+          label={timePassed ? `Pick a time after ${timeLabel(nowTime)}` : `Opens ${longDate(selected)} · ${timeLabel(time)}`}
+          disabled={timePassed}
           onPress={done}
           accessibilityHint="Saves this day and time"
         />
@@ -84,7 +90,7 @@ export default function ChooseDate() {
         {cells.map((d, i) => {
           if (!d) return <View key={i} style={styles.cell} />;
           const iso = toISO(d);
-          const past = d <= today;
+          const past = d < today;
           const isToday = iso === PROTOTYPE_TODAY;
           const isSelected = iso === selected;
           return (
@@ -118,13 +124,17 @@ export default function ChooseDate() {
         })}
       </View>
 
-      <Text style={styles.caption}>Today is {longDate(PROTOTYPE_TODAY)}. Pick any day after today.</Text>
+      <Text style={styles.caption}>Today is {longDate(PROTOTYPE_TODAY)}. Pick today or any day after.</Text>
 
       <Text style={styles.timeLabel} accessibilityRole="header">
         Time
       </Text>
       <TimePicker value={time} onChange={setTime} />
-      <Text style={styles.caption}>It unlocks at {timeLabel(time)} in {whose} time zone.</Text>
+      <Text style={[styles.caption, timePassed && { color: colors.danger }]}>
+        {timePassed
+          ? `${timeLabel(time)} has already passed today. Pick a later time or another day.`
+          : `It unlocks at ${timeLabel(time)} in ${whose} time zone.`}
+      </Text>
     </ComposeScaffold>
   );
 }

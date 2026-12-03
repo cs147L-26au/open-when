@@ -1,4 +1,5 @@
-// Complex task, step 2: Add letter (Figma "Add letter", "– date picked", "– mood picked", "· Photo selected"…).
+// Complex task, step 2: New letter inside a collection (Figma "Add letter", "– date picked", "– mood picked"…).
+// Laid out like the moderate task’s New letter screen, with the To field fixed to the collection’s friend.
 // Pick when it opens and the format, then write, record, or snap it on the same screens as the
 // moderate task. Their review screens say "Add to collection" because the compose target is set.
 import { router, useLocalSearchParams } from "expo-router";
@@ -9,6 +10,8 @@ import { Button } from "@/components/Button";
 import { ChoiceChip } from "@/components/ChoiceChip";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { LockedField } from "@/components/LockedField";
+import { StampyLine } from "@/components/StampyLine";
 import { getFriend, openWhenSummary } from "@/data/compose";
 import type { LetterKind } from "@/data/letters";
 import { useCollections } from "@/state/CollectionsContext";
@@ -49,18 +52,26 @@ export default function AddMessage() {
     else router.push(draft.photo ? "/compose/photo-review" : "/compose/photo");
   };
 
+  // Same prompts as New letter, minus picking a friend (the collection already has one).
+  let say = `When should ${friend.name} open it?`;
+  if (draft.openWhen && !draft.kind) say = "How do you want to say it?";
+  else if (draft.openWhen) say = "Ready when you are.";
+
   return (
     <ComposeScaffold
-      title="Add letter"
+      title="New letter"
       onBack={leave}
+      bottom={<StampyLine text={say} pose={draft.kind ? "happy" : "wave"} />}
       footer={draft.openWhen && draft.kind ? <Button label="Continue" onPress={next} /> : undefined}
     >
-      <View style={styles.summary}>
-        <Text style={styles.collection}>{collection.name}</Text>
-        <Text style={styles.to}>To {friend.name}</Text>
-      </View>
-
       <View style={{ gap: spacing.md }}>
+        <View>
+          <LockedField label="To" value={friend.name} accessibilityLabel={`To ${friend.name}, set by the collection ${collection.name}`} />
+          <Text style={styles.collection}>
+            Part of <Text style={{ color: colors.textAccent }}>{collection.name}</Text>
+          </Text>
+        </View>
+
         <View>
           <Text style={styles.label}>Open when…</Text>
           <View style={styles.row}>
@@ -88,6 +99,7 @@ export default function AddMessage() {
         title="Discard this letter?"
         message={`It won’t be added to ${collection.name}. You can’t undo this.`}
         cancelLabel="Keep editing"
+        destructive
         confirmLabel="Discard"
         onCancel={() => setLeaving(false)}
         onConfirm={() => {
@@ -101,9 +113,7 @@ export default function AddMessage() {
 }
 
 const styles = StyleSheet.create({
-  summary: { marginBottom: spacing.md },
-  collection: { ...type.labelSmall, color: colors.textPrimary },
-  to: { ...type.caption, color: colors.textAccent, marginTop: 2 },
+  collection: { ...type.caption, color: colors.textSecondary, marginTop: spacing.xs },
   label: { ...type.labelSmall, color: colors.textPrimary, marginBottom: 6 },
   row: { flexDirection: "row", gap: spacing.sm },
   when: { ...type.labelSmall, color: colors.textAccent, marginTop: spacing.xs },

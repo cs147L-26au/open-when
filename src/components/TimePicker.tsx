@@ -110,7 +110,7 @@ function Field({ label, value, min, max, pad, onChange }: FieldProps) {
 }
 
 function Arrow({ icon, label, onPress }: { icon: "chevron-up" | "chevron-down"; label: string; onPress: () => void }) {
-  // Holding the arrow keeps stepping, so reaching :45 doesn't take 45 taps.
+  // Holding the arrow keeps stepping, so reaching :45 doesn’t take 45 taps.
   const repeat = useRef<ReturnType<typeof setInterval> | null>(null);
   const stop = () => {
     if (repeat.current) clearInterval(repeat.current);

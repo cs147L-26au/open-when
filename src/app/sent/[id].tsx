@@ -32,8 +32,8 @@ export default function ViewSent() {
 
   return (
     <ComposeScaffold
-      title="Your open when"
-      bottom={locked ? <StampyLine text="I'm guarding this until it opens." pose="happy" /> : undefined}
+      title="Your letter"
+      bottom={locked ? <StampyLine text="I’m guarding this until it opens." pose="happy" /> : undefined}
       footer={
         <>
           {locked && (
@@ -47,7 +47,7 @@ export default function ViewSent() {
                   router.push("/compose/edit");
                 }}
               />
-              <Button label="Delete letter" variant="text" style={{ flex: 1 }} onPress={() => setConfirmDelete(true)} />
+              <Button label="Delete" variant="danger" style={{ flex: 1 }} onPress={() => setConfirmDelete(true)} />
             </View>
           )}
           <Button label="Done" onPress={() => router.back()} />
@@ -57,7 +57,7 @@ export default function ViewSent() {
       <RecipientHeader toId={letter.toId} openWhen={letter.openWhen} label={letter.label} />
       <View style={styles.status}>
         <Ionicons name={locked ? "lock-closed-outline" : "lock-open-outline"} size={16} color={colors.textPrimary} />
-        <Text style={styles.statusText}>{locked ? "Not opened yet" : `Opened ${longDate(letter.openedAt!)}`}</Text>
+        <Text style={styles.statusText}>{locked ? "Locked" : `Opened ${longDate(letter.openedAt!)}`}</Text>
       </View>
 
       {letter.kind === "text" && <LetterCard overline={overline} text={letter.text ?? ""} />}
@@ -76,9 +76,10 @@ export default function ViewSent() {
 
       <ConfirmDialog
         visible={confirmDelete}
-        overline="STILL LOCKED"
         title="Delete this letter?"
-        message={`${friend.name} won't get it. You can't get it back.`}
+        message={`${friend.name} won’t receive it, and it’ll be deleted from Open When for good. You can’t undo this.`}
+        cancelLabel="Keep"
+        destructive
         confirmLabel="Delete letter"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {

@@ -1,9 +1,9 @@
 // Data for the complex task: build and send a collection of "open when" messages
 // (Figma "Complex task: build and send a collection"). Hard-coded like the other data files.
-import { fromISO, OpenWhen, PhotoChoice, PROTOTYPE_TODAY, timeLabel, VoiceNote } from "@/data/compose";
+import { daysFromToday, fromISO, OpenWhen, PhotoChoice, PROTOTYPE_TODAY, timeFromToday, timeLabel, toISO, VoiceNote } from "@/data/compose";
 import type { LetterKind } from "@/data/letters";
 
-/** One message inside a collection. It goes to the collection's recipient. */
+/** One message inside a collection. It goes to the collection’s recipient. */
 export type CollectionMessage = {
   id: string;
   openWhen: OpenWhen;
@@ -12,7 +12,7 @@ export type CollectionMessage = {
   voice?: VoiceNote;
   photo?: PhotoChoice;
   createdAt: number;
-  /** Set once the friend has opened it. Opened messages can't be edited or deleted. */
+  /** Set once the friend has opened it. Opened messages can’t be edited or deleted. */
   openedAt?: string;
 };
 
@@ -22,9 +22,17 @@ export type Collection = {
   name: string;
   messages: CollectionMessage[];
   createdAt: number;
-  /** Set when the collection is sent. Until then it's a draft only you can see. */
+  /** Set when the collection is sent. Until then it’s a draft only you can see. */
   sentAt?: string;
 };
+
+/** The next Christmas Eve that hasn’t passed, for Sammy’s seeded letter. */
+function nextChristmasEve(): string {
+  const now = new Date();
+  const eve = new Date(now.getFullYear(), 11, 24);
+  if (toISO(eve) <= toISO(now)) eve.setFullYear(eve.getFullYear() + 1);
+  return toISO(eve);
+}
 
 // Seeded so the Collections tab matches the Figma before the tester makes their own.
 export const INITIAL_COLLECTIONS: Collection[] = [
@@ -32,29 +40,29 @@ export const INITIAL_COLLECTIONS: Collection[] = [
     id: "sammy-home",
     toId: "sammy",
     name: "Feelings of home",
-    sentAt: "2026-10-30",
-    createdAt: Date.UTC(2026, 9, 30, 17),
+    sentAt: daysFromToday(-33),
+    createdAt: timeFromToday(-33),
     messages: [
       {
         id: "sammy-home-1",
         openWhen: { type: "mood", mood: "lonely" },
         kind: "text",
-        text: "Remember the porch at midnight? Go find somewhere with a view and call me. I'll pick up.",
-        createdAt: Date.UTC(2026, 9, 30, 17, 1),
+        text: "Remember the porch at midnight? Go find somewhere with a view and call me. I’ll pick up.",
+        createdAt: timeFromToday(-33) + 1,
       },
       {
         id: "sammy-home-2",
-        openWhen: { type: "date", date: "2026-12-24" },
+        openWhen: { type: "date", date: nextChristmasEve() },
         kind: "text",
-        text: "Happy Christmas Eve! Mom already asked if you're eating enough. Save me a cookie.",
-        createdAt: Date.UTC(2026, 9, 30, 17, 2),
+        text: "Happy Christmas Eve! Mom already asked if you’re eating enough. Save me a cookie.",
+        createdAt: timeFromToday(-33) + 2,
       },
       {
         id: "sammy-home-3",
         openWhen: { type: "mood", mood: "sad" },
         kind: "text",
         text: "Bad days end. This one will too. Put on our song and text me the first line.",
-        createdAt: Date.UTC(2026, 9, 30, 17, 3),
+        createdAt: timeFromToday(-33) + 3,
       },
     ],
   },
@@ -62,22 +70,22 @@ export const INITIAL_COLLECTIONS: Collection[] = [
     id: "brian-support",
     toId: "brian",
     name: "Support for tough times",
-    sentAt: "2026-10-22",
-    createdAt: Date.UTC(2026, 9, 22, 17),
+    sentAt: daysFromToday(-41),
+    createdAt: timeFromToday(-41),
     messages: [
       {
         id: "brian-support-1",
         openWhen: { type: "mood", mood: "stressed" },
         kind: "text",
-        text: "Breathe. You've done harder things than this, and I watched you do them.",
-        createdAt: Date.UTC(2026, 9, 22, 17, 1),
+        text: "Breathe. You’ve done harder things than this, and I watched you do them.",
+        createdAt: timeFromToday(-41) + 1,
       },
       {
         id: "brian-support-2",
-        openWhen: { type: "date", date: "2026-12-05" },
+        openWhen: { type: "date", date: daysFromToday(3) },
         kind: "text",
         text: "Finals week! Close the laptop for ten minutes and go get a real dinner. Proud of you.",
-        createdAt: Date.UTC(2026, 9, 22, 17, 2),
+        createdAt: timeFromToday(-41) + 2,
       },
     ],
   },
@@ -119,10 +127,10 @@ export function messagePreview(m: CollectionMessage): string {
   return "Photo";
 }
 
-/** "opens in 4 days (Nov 20, 6:30 PM)", "opens tomorrow (Nov 17, 9:00 AM)", "opens when they're stressed". */
+/** "opens in 4 days (Nov 20, 6:30 PM)", "opens tomorrow (Nov 17, 9:00 AM)", "opens when they’re stressed". */
 export function opensIn(rule: OpenWhen): string {
   if (rule.type === "mood") {
-    return `opens when they're ${rule.mood}`;
+    return `opens when they’re ${rule.mood}`;
   }
   const d = fromISO(rule.date);
   const days = Math.round((d.getTime() - fromISO(PROTOTYPE_TODAY).getTime()) / DAY_MS);

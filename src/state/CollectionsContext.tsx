@@ -1,4 +1,4 @@
-// Collections you're building or have sent (complex task). Each collection goes to one friend
+// Collections you’re building or have sent (complex task). Each collection goes to one friend
 // and holds several "open when" messages that each unlock on their own day or mood.
 import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 

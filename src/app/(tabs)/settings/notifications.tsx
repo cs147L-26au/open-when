@@ -28,6 +28,7 @@ export default function Notifications() {
         <>
           <Button
             label="Save changes"
+            disabled={JSON.stringify(prefs) === JSON.stringify(notifications)}
             onPress={() => {
               setNotifications(prefs);
               showNotice("Notifications updated");

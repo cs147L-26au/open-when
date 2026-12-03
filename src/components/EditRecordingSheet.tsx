@@ -4,7 +4,7 @@ import { ActionSheet } from "@/components/ActionSheet";
 import { formatTime } from "@/components/Waveform";
 
 // "Edit recording" choices (Figma "Voice – review · edit recording"), used on
-// Review message and Edit message. Add keeps what's there; Redo starts over.
+// Review message and Edit message. Add keeps what’s there; Redo starts over.
 export function EditRecordingSheet({ visible, seconds, onClose }: { visible: boolean; seconds: number; onClose: () => void }) {
   const go = (mode: "add" | "redo") => {
     onClose();

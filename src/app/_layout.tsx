@@ -53,7 +53,9 @@ export default function RootLayout() {
                   <Stack.Screen name="index" options={{ animation: "fade" }} />
                   <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
                   <Stack.Screen name="letter/[id]/index" options={{ animation: "slide_from_bottom" }} />
-                  <Stack.Screen name="letter/[id]/listen" options={{ animation: "fade" }} />
+                  <Stack.Screen name="letter/[id]/listen" options={{ animation: "fade", gestureEnabled: false }} />
+                  {/* A collection a friend sent you, opened from a received letter’s "Part of …" tag. */}
+                  <Stack.Screen name="received/[id]" />
 
                   {/* Moderate task: send an open when to a friend. */}
                   {/* No swipe-back on New message, so leaving always goes through "Leave this letter?". */}
@@ -71,7 +73,7 @@ export default function RootLayout() {
                   <Stack.Screen name="sealed/[id]" options={{ animation: "fade", gestureEnabled: false }} />
                   <Stack.Screen name="sent/[id]" />
 
-                  {/* Complex task: build and send a collection. Also opened from a friend's profile. */}
+                  {/* Complex task: build and send a collection. Also opened from a friend’s profile. */}
                   <Stack.Screen name="collections/new" />
                   <Stack.Screen name="collections/[id]/index" />
                   {/* No swipe-back on Add message, so leaving always goes through "Discard this message?". */}

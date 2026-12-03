@@ -1,6 +1,6 @@
 // Complex task, step 1: New collection (Figma "New collection", "– friend added", "– name added").
-// Opened from the Collections tab, a friend's profile (`to` preset), or Move message → "New collection…"
-// (`moveFrom` + `moveMessage`: the message moves into the new collection once it's made).
+// Opened from the Collections tab, a friend’s profile (`to` preset), or Move message → "New collection…"
+// (`moveFrom` + `moveMessage`: the message moves into the new collection once it’s made).
 import { router, useLocalSearchParams } from "expo-router";
 
 import { CollectionForm } from "@/components/CollectionForm";
@@ -24,6 +24,7 @@ export default function NewCollection() {
           router.dismissTo({ pathname: "/collections/[id]", params: { id: moveFrom } });
           return;
         }
+        showNotice("Collection created");
         router.replace({ pathname: "/collections/[id]", params: { id } });
       }}
     />

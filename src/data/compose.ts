@@ -3,8 +3,25 @@
 import type { LetterKind } from "@/data/letters";
 import type { ImageSourcePropType } from "react-native";
 
-/** "Wizard of Oz": the prototype always thinks today is the user's first day (Mon, Nov 16, 2026). */
-export const PROTOTYPE_TODAY = "2026-11-16";
+/**
+ * Today on this device, so the calendar, "opens in 4 days" and the seeded letters stay current
+ * whenever the demo runs. "Wizard of Oz": today is always the user’s first day.
+ */
+export const PROTOTYPE_TODAY = toISO(new Date());
+
+/** The date `days` from today ("2026-12-05"); negative for the past. Seeded data is relative to today. */
+export function daysFromToday(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return toISO(d);
+}
+
+/** Midday on `days` from today (ms), for seeded createdAt timestamps. */
+export function timeFromToday(days: number, hour = 12): number {
+  const d = fromISO(daysFromToday(days));
+  d.setHours(hour);
+  return d.getTime();
+}
 
 export type Friend = {
   id: string;
@@ -16,9 +33,9 @@ export type Friend = {
 };
 
 /**
- * Everyone on Open When the prototype knows about. Who's actually your friend lives in
+ * Everyone on Open When the prototype knows about. Who’s actually your friend lives in
  * FriendsContext (see INITIAL_FRIEND_IDS in data/friends.ts); getFriend still finds people
- * you've removed so letters you already exchanged keep their names.
+ * you’ve removed so letters you already exchanged keep their names.
  */
 export const PEOPLE: Friend[] = [
   { id: "maya", avatar: require("../../assets/avatars/maya.png"), name: "Maya", username: "maya", initials: "MA" },
@@ -38,7 +55,7 @@ export const MOODS = ["stressed", "sad", "lonely", "happy", "calm"] as const;
 export type Mood = (typeof MOODS)[number];
 
 /**
- * When a letter unlocks. Date letters open at `time` ("HH:MM", 24-hour) in the recipient's
+ * When a letter unlocks. Date letters open at `time` ("HH:MM", 24-hour) in the recipient’s
  * time zone; letters made before times existed have none and open at DEFAULT_TIME.
  */
 export type OpenWhen = { type: "date"; date: string; time?: string } | { type: "mood"; mood: Mood };
@@ -58,7 +75,7 @@ export type VoiceNote = {
   seconds: number;
   /** What was said. Filled in live by speech recognition, or typed by the sender. */
   transcript: string;
-  /** False when this build couldn't transcribe (Expo Go), so the review screen can explain. */
+  /** False when this build couldn’t transcribe (Expo Go), so the review screen can explain. */
   transcribed: boolean;
   /** When this version was saved. Changes on every redo or add, so players reload the new audio. */
   recordedAt?: number;
@@ -90,7 +107,7 @@ export type SentLetter = {
   sentAt: string;
   /** Exact moment it was sent (ms). Breaks ties between letters sent on the same day when sorting. */
   createdAt?: number;
-  /** Set once the friend has opened it. Opened letters can't be edited or deleted. */
+  /** Set once the friend has opened it. Opened letters can’t be edited or deleted. */
   openedAt?: string;
   /** Overrides the generated "open when" wording, for seeded letters. */
   label?: string;
@@ -104,10 +121,10 @@ export const INITIAL_SENT: SentLetter[] = [
     openWhen: { type: "mood", mood: "lonely" },
     label: "When you miss home",
     kind: "text",
-    text: "Remember the night we got lost driving back from the lake? Call me. I'll tell it wrong on purpose.",
-    sentAt: "2026-10-20",
-    createdAt: Date.UTC(2026, 9, 20, 17),
-    openedAt: "2026-10-28",
+    text: "Remember the night we got lost driving back from the lake? Call me. I’ll tell it wrong on purpose.",
+    sentAt: daysFromToday(-43),
+    createdAt: timeFromToday(-43),
+    openedAt: daysFromToday(-35),
   },
 ];
 
@@ -158,23 +175,23 @@ export function timeLabel(time: string = DEFAULT_TIME): string {
 // ---------- Copy ----------
 // App-generated copy always uses they/them/their for every recipient.
 
-/** Line under the Open when buttons: "Opens when Maya's ring senses they're stressed". */
+/** Line under the Open when buttons: "Opens when Maya’s ring senses they’re stressed". */
 export function openWhenSummary(friend: Friend, rule: OpenWhen): string {
   if (rule.type === "date") return `Opens ${longDate(rule.date)} at ${timeLabel(rule.time)} their time`;
-  return `Opens when ${friend.name}'s ring senses they're ${rule.mood}`;
+  return `Opens when ${friend.name}'s ring senses they’re ${rule.mood}`;
 }
 
-/** Short version under "To Maya" and on letter cards: "Opens Fri, Nov 20 · 6:30 PM" / "Opens when they're stressed". */
+/** Short version under "To Maya" and on letter cards: "Opens Fri, Nov 20 · 6:30 PM" / "Opens when they’re stressed". */
 export function openWhenShort(rule: OpenWhen, label?: string): string {
   if (label) return label;
   if (rule.type === "date") return `Opens ${longDate(rule.date)} · ${timeLabel(rule.time)}`;
-  return `Opens when they're ${rule.mood}`;
+  return `Opens when they’re ${rule.mood}`;
 }
 
 /** Line on the Sealed and sent screen. */
 export function openWhenSealed(rule: OpenWhen): string {
   if (rule.type === "date") return `Opens ${longDate(rule.date)} · ${timeLabel(rule.time)} their time`;
-  return `Opens when their ring senses they're ${rule.mood}`;
+  return `Opens when their ring senses they’re ${rule.mood}`;
 }
 
 export function moodLabel(mood: Mood): string {

@@ -2,7 +2,7 @@
 //   mode "new"  (default): first recording, then on to Review.
 //   mode "add":  "Add to recording" — records more and joins it onto the end.
 //   mode "redo": "Redo recording" — replaces the whole recording.
-// While recording you can Pause, then "Continue recording" to keep adding before you're done.
+// While recording you can Pause, then "Continue recording" to keep adding before you’re done.
 //
 // Two ways to record, picked automatically:
 //   • Development build: expo-speech-recognition records AND transcribes what you say, live.
@@ -21,10 +21,11 @@ import {
 } from "expo-audio";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RecipientHeader } from "@/components/RecipientHeader";
 import { StampyLine } from "@/components/StampyLine";
 import { formatTime, Waveform } from "@/components/Waveform";
@@ -119,7 +120,7 @@ export default function RecordVoice() {
       stopping.current = true;
       endWaiters.current.push(resolve);
       speech.ExpoSpeechRecognitionModule.stop();
-      // Safety net: never hang if the recognizer doesn't report back.
+      // Safety net: never hang if the recognizer doesn’t report back.
       setTimeout(resolve, 2500);
     });
 
@@ -205,7 +206,7 @@ export default function RecordVoice() {
         const wasStopping = stopping.current;
         stopping.current = false;
         endWaiters.current.splice(0).forEach((r) => r());
-        // The recognizer can end on its own after a silence; keep recording if we're still going.
+        // The recognizer can end on its own after a silence; keep recording if we’re still going.
         if (!wasStopping && phaseRef.current === "recording") startSession();
       }),
       m.addListener("error", (e: ExpoSpeechRecognitionErrorEvent) => {
@@ -312,11 +313,43 @@ export default function RecordVoice() {
   if (mode === "redo" && existing) note = `Replaces your ${formatTime(existing.seconds)} recording.`;
 
   const recordingNow = phase === "recording";
+  // Leaving mid-take (app bar back or Android back) asks first, like the other compose screens.
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const inTake = phase === "recording" || phase === "paused";
+  const leave = () => {
+    if (phase === "saving") return;
+    if (!inTake) return router.back();
+    if (recordingNow) pause();
+    setConfirmLeave(true);
+  };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      leave();
+      return true;
+    });
+    return () => sub.remove();
+  });
   const showLive = engine === "speech" && phase !== "idle";
 
   return (
     <ComposeScaffold
       title={title}
+      onBack={leave}
+      overlay={
+        <ConfirmDialog
+          visible={confirmLeave}
+          title="Discard this recording?"
+          message="What you’ve recorded so far won’t be saved. You can’t undo this."
+          cancelLabel="Keep recording"
+          destructive
+          confirmLabel="Discard"
+          onCancel={() => setConfirmLeave(false)}
+          onConfirm={() => {
+            setConfirmLeave(false);
+            router.back();
+          }}
+        />
+      }
       bottom={recordingNow || phase === "saving" ? undefined : <StampyLine text={say} pose={phase === "paused" ? "happy" : "wave"} />}
       footer={phase === "paused" ? <Button label="Done" onPress={finish} /> : undefined}
     >
