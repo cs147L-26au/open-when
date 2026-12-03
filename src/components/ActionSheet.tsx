@@ -58,5 +58,5 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   caption: { ...type.labelSmall, fontFamily: type.caption.fontFamily, color: colors.textSecondary, textAlign: "center", marginBottom: spacing.xxs },
-  btn: { height: 48, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
+  btn: { height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
 });

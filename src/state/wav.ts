@@ -45,7 +45,7 @@ function parseWav(bytes: Uint8Array): Wav | null {
 
 const bytesPerSecond = (w: Wav) => w.sampleRate * w.channels * (w.bitsPerSample / 8);
 
-/** Length of a WAV file in seconds, or null if it can't be read. */
+/** Length of a WAV file in seconds, or null if it can’t be read. */
 export async function wavSeconds(uri: string): Promise<number | null> {
   try {
     const w = parseWav(await new File(uri).bytes());
@@ -57,7 +57,7 @@ export async function wavSeconds(uri: string): Promise<number | null> {
 
 /**
  * Joins WAV files (same sample rate, channels, and bit depth) into a new file in the cache.
- * Returns null if any file isn't a WAV or the formats differ; the caller then keeps them separate.
+ * Returns null if any file isn’t a WAV or the formats differ; the caller then keeps them separate.
  */
 export async function joinWavFiles(uris: string[]): Promise<{ uri: string; seconds: number } | null> {
   try {

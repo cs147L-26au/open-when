@@ -11,7 +11,7 @@ type Props<T extends string> = {
   onChange: (v: T) => void;
   /** Shown in placeholder color while value is "". Once a value is picked it shows in primary text. */
   placeholder?: string;
-  /** Red border for validation errors (e.g. "Pick who it's for first"). */
+  /** Red border for validation errors (e.g. "Pick who it’s for first"). */
   error?: boolean;
   /** Turns an option value into display text, e.g. a friend id into their name. */
   getLabel?: (v: T) => string;
@@ -21,6 +21,8 @@ type Props<T extends string> = {
   inline?: boolean;
   /** Compact filter control: the label stays available to assistive technology. */
   compact?: boolean;
+  /** Compact filters only: highlights the pill when it’s narrowing the list (not on its default). */
+  active?: boolean;
 };
 
 // Labeled select field matching the Figma "Person" / "Sort by" inputs. Opens a small sheet of options.
@@ -35,6 +37,7 @@ export function Dropdown<T extends string>({
   containerStyle,
   inline,
   compact = false,
+  active = false,
 }: Props<T>) {
   const [open, setOpen] = useState(false);
   const empty = value === "";
@@ -44,17 +47,35 @@ export function Dropdown<T extends string>({
       {!compact && <Text style={styles.label}>{label}</Text>}
       <Pressable
         onPress={() => setOpen((o) => (inline ? !o : true))}
-        style={[styles.field, compact && styles.compactField, error && { borderColor: colors.danger }, inline && open && { borderColor: colors.borderAccent }]}
+        style={[
+          styles.field,
+          compact && styles.compactField,
+          compact && active && styles.compactActive,
+          error && { borderColor: colors.danger },
+          inline && open && { borderColor: colors.borderAccent },
+        ]}
         hitSlop={compact ? 4 : undefined}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${shown}`}
         accessibilityHint="Opens a list of choices"
         accessibilityState={{ expanded: open }}
       >
-        <Text style={[styles.value, compact && styles.compactValue, placeholder !== undefined && !empty && { color: colors.textPrimary }]} numberOfLines={1}>
+        <Text
+          style={[
+            styles.value,
+            compact && styles.compactValue,
+            compact && active && { color: colors.textOnAction },
+            placeholder !== undefined && !empty && { color: colors.textPrimary },
+          ]}
+          numberOfLines={1}
+        >
           {shown}
         </Text>
-        <Ionicons name={inline && open ? "chevron-up" : "chevron-down"} size={compact ? 16 : 20} color={colors.textPrimary} />
+        <Ionicons
+          name={inline && open ? "chevron-up" : "chevron-down"}
+          size={compact ? 14 : 20}
+          color={compact && active ? colors.textOnAction : colors.textPrimary}
+        />
       </Pressable>
 
       {inline && open && (
@@ -122,10 +143,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  value: { ...type.body, fontSize: 16, color: colors.textPlaceholder, flex: 1 },
-  compactContainer: { flexShrink: 1, minWidth: 0 },
-  compactField: { height: 36, borderRadius: radius.full, paddingHorizontal: spacing.sm, gap: spacing.xs },
-  compactValue: { ...type.labelSmall, fontSize: 14, lineHeight: 20, color: colors.textPrimary, flex: 0, flexBasis: "auto", flexShrink: 1 },
+  value: { ...type.bodyLarge, color: colors.textPlaceholder, flex: 1 },
+  // Filter pills grow from their own width to fill the row, and never cut their label off
+  // (the row wraps instead, on very narrow phones).
+  compactContainer: { flexGrow: 1, flexShrink: 0 },
+  compactField: { height: 36, borderRadius: radius.full, paddingHorizontal: 10, gap: 2 },
+  compactActive: { backgroundColor: colors.bgInverse, borderColor: colors.bgInverse },
+  compactValue: { ...type.labelSmall, fontSize: 14, lineHeight: 20, color: colors.textPrimary, flexGrow: 1, flexShrink: 0, flexBasis: "auto" },
   menu: {
     marginTop: 6,
     backgroundColor: colors.bgSurface,

@@ -44,7 +44,7 @@ export default function ReviewVoice() {
         <Text style={styles.empty}>
           {draft.voice.transcribed
             ? "Nothing was picked up. Tap Edit to type what you said."
-            : "Tap Edit to type what you said, so they can read along. (Live transcripts work in the development build.)"}
+            : "Tap Edit to type what you said, so they can read along."}
         </Text>
       )}
 

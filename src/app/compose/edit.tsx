@@ -1,6 +1,6 @@
 // Moderate task: Edit letter (Figma "Edit letter", "Edit letter (voice)", "Edit letter (photo)").
 // Opened from a locked letter in Sent, or from a message in a collection (complex task).
-// Change who it's to (not in a collection: that follows the collection), when it opens, or the message itself.
+// Change who it’s to (not in a collection: that follows the collection), when it opens, or the message itself.
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
@@ -13,7 +13,7 @@ import { Dropdown } from "@/components/Dropdown";
 import { EditRecordingSheet } from "@/components/EditRecordingSheet";
 import { LetterPhoto } from "@/components/LetterPhoto";
 import { VoicePlayer } from "@/components/VoicePlayer";
-import { getFriend, openWhenShort } from "@/data/compose";
+import { getFriend, openWhenSummary } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
 import { useFriends } from "@/state/FriendsContext";
 import { useSendLetter } from "@/state/useSendLetter";
@@ -47,7 +47,7 @@ export default function EditMessage() {
   const editLabel = draft.kind === "text" ? "Edit text" : draft.kind === "voice" ? "Edit recording" : "Change photo";
 
   return (
-    <ComposeScaffold title="Edit letter" onBack={leave} footer={<Button label="Save changes" onPress={onSend} />}>
+    <ComposeScaffold title="Edit letter" onBack={leave} footer={<Button label="Save changes" onPress={onSend} disabled={!isDirty} />}>
       <View style={{ gap: spacing.md }}>
         {!target && (
           <Dropdown
@@ -65,10 +65,10 @@ export default function EditMessage() {
         <View>
           <Text style={styles.label}>Open when…</Text>
           <View style={styles.row}>
-            <ChoiceChip label="On a date" selected={false} onPress={() => router.push("/compose/date")} />
-            <ChoiceChip label="In a mood" selected={false} onPress={() => router.push("/compose/mood")} />
+            <ChoiceChip label="On a date" selected={draft.openWhen?.type === "date"} onPress={() => router.push("/compose/date")} />
+            <ChoiceChip label="In a mood" selected={draft.openWhen?.type === "mood"} onPress={() => router.push("/compose/mood")} />
           </View>
-          {friend && draft.openWhen && <Text style={styles.summary}>{openWhenShort(draft.openWhen)}</Text>}
+          {friend && draft.openWhen && <Text style={styles.summary}>{openWhenSummary(friend, draft.openWhen)}</Text>}
         </View>
 
         <View>
@@ -97,7 +97,7 @@ export default function EditMessage() {
 
       <ActionDialog
         visible={confirmLeave}
-        overline="NOT SAVED"
+        overline="NOT SAVED YET"
         title="Discard your changes?"
         message={
           target
@@ -134,6 +134,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: spacing.sm },
   summary: { ...type.labelSmall, color: colors.textAccent, marginTop: spacing.xs },
   preview: { backgroundColor: colors.bgSunken, borderRadius: radius.lg, padding: spacing.md },
-  previewText: { ...type.bodyLarge, fontSize: 16, lineHeight: 24, color: colors.textPrimary },
+  previewText: { ...type.bodyLarge, color: colors.textPrimary },
   photo: { height: 140 },
 });

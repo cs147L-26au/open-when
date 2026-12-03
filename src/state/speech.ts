@@ -1,5 +1,5 @@
 // Live speech-to-text for voice letters, via expo-speech-recognition.
-// It's a native module, so it only exists in a development build — not in Expo Go or on web.
+// It’s a native module, so it only exists in a development build — not in Expo Go or on web.
 // This loader checks first, so the app still runs everywhere (just without live transcripts).
 import { requireOptionalNativeModule } from "expo";
 import type * as SpeechRecognition from "expo-speech-recognition";

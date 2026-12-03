@@ -12,6 +12,7 @@ import { Stampy } from "@/components/Stampy";
 import { PRI_LETTER_ID } from "@/data/letters";
 import { useLetters } from "@/state/LettersContext";
 import { colors, fonts, radius, shadows, spacing, type } from "@/theme/tokens";
+import { goToLetters } from "@/state/goToLetters";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -35,7 +36,7 @@ export default function LockScreen() {
 
   const openLetter = () => {
     if (hasNewLetter) router.push({ pathname: "/letter/[id]", params: { id: PRI_LETTER_ID } });
-    else router.replace("/letters");
+    else goToLetters();
   };
 
   return (
@@ -73,7 +74,7 @@ export default function LockScreen() {
           <Ionicons name="chevron-forward" size={22} color={colors.textPrimary} />
         </Pressable>
       ) : (
-        <Pressable onPress={() => router.replace("/letters")} style={styles.unlock} accessibilityRole="button">
+        <Pressable onPress={goToLetters} style={styles.unlock} accessibilityRole="button">
           <Text style={styles.unlockText}>Go to Open When</Text>
         </Pressable>
       )}

@@ -1,4 +1,4 @@
-// Who you're friends with, and friend requests in both directions.
+// Who you’re friends with, and friend requests in both directions.
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from "react";
 
 import { Friend, getFriend, PEOPLE } from "@/data/compose";
@@ -21,6 +21,9 @@ type FriendsState = {
   declineRequest: (id: string) => void;
   removeFriend: (id: string) => void;
   resetFriends: () => void;
+  /** Set once you allow contacts access, so Find from contacts goes straight to the list. */
+  contactsSynced: boolean;
+  syncContacts: () => void;
 };
 
 const FriendsContext = createContext<FriendsState | null>(null);
@@ -31,6 +34,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const [friendIds, setFriendIds] = useState(INITIAL_FRIEND_IDS);
   const [incomingIds, setIncomingIds] = useState(INITIAL_INCOMING_REQUESTS);
   const [outgoingIds, setOutgoingIds] = useState(INITIAL_OUTGOING_REQUESTS);
+  const [contactsSynced, setContactsSynced] = useState(false);
+  const syncContacts = useCallback(() => setContactsSynced(true), []);
 
   const isFriend = useCallback((id: string) => friendIds.includes(id), [friendIds]);
   const findByUsername = useCallback(
@@ -50,6 +55,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     setFriendIds(INITIAL_FRIEND_IDS);
     setIncomingIds(INITIAL_INCOMING_REQUESTS);
     setOutgoingIds(INITIAL_OUTGOING_REQUESTS);
+    setContactsSynced(false);
   }, []);
 
   const value = useMemo(
@@ -65,8 +71,13 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       declineRequest,
       removeFriend,
       resetFriends,
+      contactsSynced,
+      syncContacts,
     }),
-    [friendIds, incomingIds, outgoingIds, isFriend, findByUsername, sendRequest, cancelRequest, acceptRequest, declineRequest, removeFriend, resetFriends],
+    [
+      friendIds, incomingIds, outgoingIds, isFriend, findByUsername, sendRequest, cancelRequest, acceptRequest,
+      declineRequest, removeFriend, resetFriends, contactsSynced, syncContacts,
+    ],
   );
 
   return <FriendsContext.Provider value={value}>{children}</FriendsContext.Provider>;

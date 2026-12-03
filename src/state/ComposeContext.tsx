@@ -16,7 +16,7 @@ const EMPTY: ComposeDraft = { text: "" };
 
 type ComposeState = {
   draft: ComposeDraft;
-  /** Set when editing a letter that's already been sent. */
+  /** Set when editing a letter that’s already been sent. */
   editingId: string | null;
   /** Set when the draft was resumed from Drafts, so saving replaces it. */
   draftId: string | null;
@@ -30,9 +30,9 @@ type ComposeState = {
   startNew: (preset?: Partial<ComposeDraft>) => void;
   resumeDraft: (d: SavedDraft) => void;
   startEdit: (letter: SentLetter) => void;
-  /** New message for a collection, addressed to the collection's friend. */
+  /** New message for a collection, addressed to the collection’s friend. */
   startCollectionMessage: (collectionId: string, toId: string) => void;
-  /** Edit a message that's already in a collection. */
+  /** Edit a message that’s already in a collection. */
   startCollectionEdit: (collectionId: string, toId: string, message: CollectionMessage) => void;
   /** Sends (or saves edits to) the letter and returns its id. */
   send: () => string;
@@ -98,7 +98,7 @@ export function ComposeProvider({ children }: { children: ReactNode }) {
 
   const send = useCallback(() => {
     const d = draft;
-    if (!d.toId || !getFriend(d.toId) || !d.openWhen || !d.kind) throw new Error("Draft isn't ready to send");
+    if (!d.toId || !getFriend(d.toId) || !d.openWhen || !d.kind) throw new Error("Draft isn’t ready to send");
     // Only keep the content for the chosen format.
     const content = {
       text: d.kind === "text" ? d.text.trim() : undefined,

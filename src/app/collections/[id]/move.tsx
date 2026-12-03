@@ -26,7 +26,7 @@ export default function MoveMessage() {
   const friend = getFriend(collection?.toId);
   if (!collection || !message || !friend) return null;
 
-  // Other collections that haven't been sent yet.
+  // Other collections that haven’t been sent yet.
   const targets = collections.filter((c) => c.id !== collection.id && !c.sentAt);
 
   const backToCollection = (notice: string) => {
@@ -107,7 +107,7 @@ function Option({ title, subtitle, selected, onPress }: { title: string; subtitl
 }
 
 const styles = StyleSheet.create({
-  label: { ...type.labelSmall, fontFamily: type.body.fontFamily, color: colors.textSecondary, marginBottom: 6 },
+  label: { ...type.labelSmall, color: colors.textPrimary, marginBottom: 6 },
   preview: { ...type.bodyLarge, color: colors.textPrimary },
   detail: { ...type.caption, color: colors.textSecondary, marginTop: 2 },
   option: {
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderDefault,
     backgroundColor: colors.bgSurface,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },

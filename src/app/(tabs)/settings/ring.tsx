@@ -24,7 +24,7 @@ export default function YourRing() {
           {ringConnected ? (
             <Button
               label="Disconnect ring"
-              variant="secondary"
+              variant="danger"
               onPress={() => {
                 setRingConnected(false);
                 showNotice("Ring disconnected");
@@ -33,7 +33,7 @@ export default function YourRing() {
           ) : (
             <Button label="Connect ring" onPress={() => router.push("/settings/connect-ring")} />
           )}
-          <Button label="Back to settings" variant="text" onPress={() => router.back()} />
+          <Button label="Done" variant="text" onPress={() => router.back()} />
         </>
       }
     >
@@ -47,7 +47,7 @@ export default function YourRing() {
         </Text>
       </View>
       <Text style={styles.body}>
-        Mood letters open when your ring senses the feeling your friend chose. Date-based letters unlock on their date.
+        Mood letters arrive when your ring senses the mood your friend chose, and you can open them early anytime. Date letters unlock on their date.
       </Text>
     </ComposeScaffold>
   );

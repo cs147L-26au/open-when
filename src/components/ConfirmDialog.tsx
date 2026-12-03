@@ -30,7 +30,7 @@ export function ConfirmDialog({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.scrim} onPress={onCancel} accessibilityLabel="Close dialog">
-        {/* Inner Pressable swallows taps so tapping the card doesn't close it. */}
+        {/* Inner Pressable swallows taps so tapping the card doesn’t close it. */}
         <Pressable style={[styles.card, shadows.raised]} onPress={() => {}} accessibilityViewIsModal>
           <Text style={styles.overline}>{overline}</Text>
           <Text style={styles.title} accessibilityRole="header">
@@ -68,13 +68,13 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.bgSurface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.lg,
   },
   overline: { ...type.overline, color: colors.textAccent, marginBottom: spacing.xs },
   title: { ...type.h2, color: colors.textPrimary, marginBottom: spacing.xs },
   message: { ...type.body, color: colors.textSecondary, marginBottom: spacing.lg },
   row: { flexDirection: "row", gap: spacing.sm },
-  btn: { flex: 1, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  btn: { flex: 1, height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   confirm: { backgroundColor: colors.actionPrimary },
 });

@@ -8,8 +8,8 @@ type PickerLib = typeof ExpoImagePicker;
 
 let lib: PickerLib | null | undefined;
 
-// expo-image-picker is a native module that older development builds don't include.
-// Load it only if it's there, so importing this file never crashes the app.
+// expo-image-picker is a native module that older development builds don’t include.
+// Load it only if it’s there, so importing this file never crashes the app.
 function getPicker(): PickerLib | null {
   if (lib !== undefined) return lib;
   lib = null;
@@ -24,7 +24,7 @@ function getPicker(): PickerLib | null {
 }
 
 /**
- * Opens the phone's photo picker (camera roll). Returns null if the person cancels.
+ * Opens the phone’s photo picker (camera roll). Returns null if the person cancels.
  * Uses the system picker, so on iOS 14+ and Android 13+ no photo-library permission prompt is needed.
  */
 export async function pickFromCameraRoll({ square = false }: { square?: boolean } = {}): Promise<PhotoChoice | null> {

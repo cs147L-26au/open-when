@@ -23,7 +23,7 @@ const FORMATS: { kind: LetterKind; label: string }[] = [
 ];
 
 export default function NewMessage() {
-  const { draft, update, editingId, saveAsDraft, discard } = useCompose();
+  const { draft, update, editingId, draftId, saveAsDraft, discard } = useCompose();
   const { showOnLetters } = useLetters();
   const [toError, setToError] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -64,7 +64,7 @@ export default function NewMessage() {
   };
 
   let say = "Pick a friend to get started.";
-  if (toError) say = "Who's it for? Tap the To field.";
+  if (toError) say = "Who’s it for? Tap the To field.";
   else if (friend && !draft.openWhen) say = `Nice! Now, when should ${friend.name} open it?`;
   else if (friend && !draft.kind) say = "How do you want to say it?";
   else if (friend) say = "Ready when you are.";
@@ -124,7 +124,11 @@ export default function NewMessage() {
         visible={leaving}
         overline="NOT SENT YET"
         title="Leave this letter?"
-        message={`Save it as a draft to finish later, or discard it. ${friend?.name ?? "Your friend"} won't see anything until you send.`}
+        message={
+          draftId
+            ? `Save your changes to this draft, or delete it for good. ${friend?.name ?? "Your friend"} won’t see anything until you send.`
+            : `Save it as a draft to finish later, or discard it. ${friend?.name ?? "Your friend"} won’t see anything until you send.`
+        }
         onDismiss={() => setLeaving(false)}
         actions={[
           {
@@ -138,7 +142,8 @@ export default function NewMessage() {
             },
           },
           {
-            label: "Discard",
+            // Discarding a resumed draft deletes it, so say so.
+            label: draftId ? "Delete draft" : "Discard",
             tone: "danger",
             onPress: () => {
               setLeaving(false);

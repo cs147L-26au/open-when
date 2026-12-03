@@ -10,7 +10,7 @@ import { useLetters } from "@/state/LettersContext";
 export function useSendLetter() {
   const { send, editingId, target } = useCompose();
   const { showOnLetters } = useLetters();
-  const { showNotice } = useCollections();
+  const { showNotice, getCollection } = useCollections();
 
   let label = editingId ? "Save changes" : "Send";
   if (target) label = target.messageId ? "Save changes" : "Add to collection";
@@ -20,7 +20,7 @@ export function useSendLetter() {
     onSend: () => {
       const id = send();
       if (target) {
-        showNotice(target.messageId ? "Changes saved" : "Added to collection");
+        showNotice(target.messageId ? "Changes saved" : `Added to ${getCollection(target.collectionId)?.name ?? "collection"}`);
         router.dismissTo({ pathname: "/collections/[id]", params: { id: target.collectionId } });
       } else if (editingId) {
         showOnLetters({ view: "Sent", highlightId: id, notice: "Changes saved" });

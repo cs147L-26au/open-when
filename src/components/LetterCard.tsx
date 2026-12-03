@@ -24,5 +24,5 @@ const styles = StyleSheet.create({
     minHeight: 160,
   },
   overline: { ...type.overline, color: colors.textAccent, marginBottom: spacing.xs },
-  text: { ...type.bodyLarge, fontSize: 16, lineHeight: 24, color: colors.textPrimary },
+  text: { ...type.bodyLarge, color: colors.textPrimary },
 });

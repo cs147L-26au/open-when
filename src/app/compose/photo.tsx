@@ -107,7 +107,7 @@ export default function TakePhoto() {
             ) : (
               <>
                 <Text style={styles.cameraText}>Camera access is off for Open When.</Text>
-                <Button label="Open Settings" variant="soft" onPress={() => Linking.openSettings()} style={styles.allow} />
+                <Button label="Open settings" variant="soft" onPress={() => Linking.openSettings()} style={styles.allow} />
               </>
             )}
           </View>
@@ -140,7 +140,8 @@ export default function TakePhoto() {
 }
 
 const styles = StyleSheet.create({
-  camera: { height: 240, borderRadius: radius.lg, backgroundColor: colors.bgInverse, overflow: "hidden" },
+  // Fills the space between the header and the shutter, so the live preview is as big as the screen allows.
+  camera: { flex: 1, minHeight: 320, borderRadius: radius.lg, backgroundColor: colors.bgInverse, overflow: "hidden" },
   placeholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.lg },
   cameraText: { ...type.body, color: colors.bgCanvas, textAlign: "center" },
   allow: { width: "auto", paddingHorizontal: spacing.lg, height: 40 },
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(11, 58, 60, 0.55)",
+    backgroundColor: colors.overlayScrim,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -60,7 +60,7 @@ export default function CollectionSent() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgCanvas },
   content: { flex: 1, alignItems: "center", paddingTop: spacing.xl, paddingHorizontal: spacing.lg },
-  title: { ...type.h1, color: colors.textPrimary, textAlign: "center", marginTop: spacing.lg },
+  title: { ...type.h1, fontSize: 36, lineHeight: 44, color: colors.textPrimary, textAlign: "center", marginTop: spacing.lg },
   name: { ...type.h3, color: colors.textPrimary, textAlign: "center", marginTop: spacing.sm },
   to: { ...type.body, color: colors.textSecondary, textAlign: "center", marginTop: 2 },
   body: { ...type.body, color: colors.textSecondary, textAlign: "center", marginTop: spacing.lg, maxWidth: 300 },

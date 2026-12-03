@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
-import { IconBadge } from "@/components/IconBadge";
+import { EmptyState } from "@/components/EmptyState";
 import { Toast } from "@/components/Toast";
 import type { Friend } from "@/data/compose";
 import { useFriends } from "@/state/FriendsContext";
@@ -41,15 +41,14 @@ export default function FriendRequests() {
       </View>
 
       {list.length === 0 ? (
-        <View style={styles.empty}>
-          <IconBadge icon="heart-outline" size={48} round />
-          <Text style={styles.emptyTitle}>{tab === "Received" ? "No new requests" : "No pending requests"}</Text>
-          <Text style={styles.emptyMsg}>
-            {tab === "Received"
+        <EmptyState
+          title={tab === "Received" ? "No new requests" : "No pending requests"}
+          message={
+            tab === "Received"
               ? "When someone wants to exchange letters, they’ll show up here."
-              : "Requests you send will appear here until they’re accepted."}
-          </Text>
-        </View>
+              : "Requests you send will appear here until they’re accepted."
+          }
+        />
       ) : (
         list.map((p) => (
           <RequestCard
@@ -142,8 +141,8 @@ function RequestAction({ action, name, onPress }: { action: "accept" | "decline"
 }
 
 const styles = StyleSheet.create({
-  segment: { flexDirection: "row", gap: 9, marginBottom: spacing.md },
-  segmentItem: { flex: 1, height: 44, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
+  segment: { flexDirection: "row", gap: spacing.xs, marginBottom: spacing.md },
+  segmentItem: { flex: 1, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   segmentActive: { backgroundColor: colors.actionSoft },
   card: {
     backgroundColor: colors.bgSurface,
@@ -171,7 +170,4 @@ const styles = StyleSheet.create({
   name: { ...type.h3, fontSize: 16, color: colors.textPrimary },
   handle: { ...type.caption, color: colors.textSecondary },
   note: { ...type.body, color: colors.textSecondary },
-  empty: { alignItems: "center", paddingTop: spacing.xl, gap: spacing.xs },
-  emptyTitle: { ...type.h2, color: colors.textPrimary, marginTop: spacing.xs },
-  emptyMsg: { ...type.body, color: colors.textSecondary, textAlign: "center", maxWidth: 280 },
 });

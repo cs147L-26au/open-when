@@ -25,7 +25,7 @@ export default function FriendProfile() {
 
   return (
     <ComposeScaffold
-      title={person.name}
+      title="Profile"
       inTabs
     >
       <View style={styles.top}>
@@ -46,7 +46,7 @@ export default function FriendProfile() {
           }}
         />
         <Button
-          label="Create a collection"
+          label="New collection"
           variant="secondary"
           onPress={() => router.push({ pathname: "/collections/new", params: { to: person.id } })}
         />
@@ -59,7 +59,7 @@ export default function FriendProfile() {
         title={`Remove ${person.name}?`}
         message="You won’t be able to send new letters to each other. Your existing letters will stay."
         cancelLabel="Keep friend"
-        confirmLabel="Remove"
+        confirmLabel="Remove friend"
         destructive
         onCancel={() => setConfirmRemove(false)}
         onConfirm={() => {

@@ -1,5 +1,5 @@
 // expo-camera is a native module. An older development build (like our first TestFlight build)
-// doesn't include it, and importing it there crashes the whole app at startup.
+// doesn’t include it, and importing it there crashes the whole app at startup.
 // This loader checks first, so the photo screen can fall back to "Choose from photos" instead.
 import { requireOptionalNativeModule } from "expo";
 import type * as ExpoCamera from "expo-camera";

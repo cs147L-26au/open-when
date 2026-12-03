@@ -2,6 +2,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
+import { useRef } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
 import { ComposeScaffold } from "@/components/ComposeScaffold";
@@ -15,7 +16,11 @@ export default function ChooseMood() {
   const selected = draft.openWhen?.type === "mood" ? draft.openWhen.mood : undefined;
   if (!friend) return null;
 
+  // One pick per visit: a quick second tap would run back() twice and leave New letter too.
+  const picked = useRef(false);
   const pick = (mood: Mood) => {
+    if (picked.current) return;
+    picked.current = true;
     update({ openWhen: { type: "mood", mood } });
     setTimeout(() => router.back(), 200);
   };
@@ -34,11 +39,11 @@ export default function ChooseMood() {
             onPress={() => pick(mood)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && { backgroundColor: colors.bgSunken }]}
+            style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && !on && { backgroundColor: colors.bgSunken }]}
           >
-            <Text style={styles.optionText}>{moodLabel(mood)}</Text>
+            <Text style={[styles.optionText, on && { color: colors.textOnAction }]}>{moodLabel(mood)}</Text>
             {on ? (
-              <Ionicons name="checkmark" size={22} color={colors.bgInverse} />
+              <Ionicons name="checkmark" size={22} color={colors.textOnAction} />
             ) : (
               <MaterialCommunityIcons name="ring" size={22} color={colors.textPrimary} />
             )}
@@ -64,6 +69,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: spacing.xs,
   },
-  optionOn: { borderColor: colors.bgInverse, backgroundColor: colors.accentChestnutSoft },
+  // Selected matches the other choice controls (chips, filters, Move): filled teal, light text.
+  optionOn: { borderColor: colors.bgInverse, backgroundColor: colors.bgInverse },
   optionText: { ...type.body, color: colors.textPrimary },
 });

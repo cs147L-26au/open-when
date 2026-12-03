@@ -40,7 +40,7 @@ function Player({ voice, compact }: Props) {
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const simTime = useRef(0);
 
-  // Seconds before the take that's playing now.
+  // Seconds before the take that’s playing now.
   const offsetOf = (i: number) => segments.slice(0, i).reduce((n, s) => n + s.seconds, 0);
 
   useEffect(() => {
@@ -79,7 +79,7 @@ function Player({ voice, compact }: Props) {
   };
 
   // Pause when another screen covers this one (e.g. Redo recording opens the recorder),
-  // so the old take doesn't keep playing into the microphone.
+  // so the old take doesn’t keep playing into the microphone.
   const pauseRef = useRef(() => {});
   pauseRef.current = () => {
     if (real) players[active.current]?.pause();
@@ -157,7 +157,7 @@ function Player({ voice, compact }: Props) {
           accessibilityLabel={playing ? "Pause voice letter" : "Play voice letter"}
           style={({ pressed }) => [styles.playBtn, shadows.raised, pressed && { transform: [{ scale: 0.96 }] }]}
         >
-          <Ionicons name={playing ? "pause" : "play-outline"} size={28} color={colors.textOnAction} style={!playing && { marginLeft: 4 }} />
+          <Ionicons name={playing ? "pause" : "play"} size={28} color={colors.textOnAction} style={!playing && { marginLeft: 4 }} />
         </Pressable>
         <Text style={styles.playLabel}>{playing ? "Pause" : "Play"}</Text>
       </View>

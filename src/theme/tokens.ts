@@ -64,7 +64,7 @@ export const type = {
   labelSmall: { fontFamily: fonts.sansMedium, fontSize: 13, lineHeight: 16 },
   caption: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16 },
   overline: { fontFamily: fonts.sansBold, fontSize: 11, lineHeight: 14, letterSpacing: 1.3 },
-  // paddingHorizontal stops iOS from clipping Caveat's slanted last letter.
+  // paddingHorizontal stops iOS from clipping Caveat’s slanted last letter.
   hand: { fontFamily: fonts.hand, fontSize: 24, lineHeight: 28, paddingHorizontal: 4 },
 } satisfies Record<string, TextStyle>;
 

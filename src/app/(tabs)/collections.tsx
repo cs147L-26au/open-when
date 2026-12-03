@@ -1,13 +1,13 @@
 // Complex task: Collections (Figma "Collections", "Collections – after sending", "– draft, empty").
-// Horizontal paper bundles for every collection you've started or sent.
+// Paper bundles for every collection, with drafts in their own section above the ones you’ve sent.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
-import { Stampy } from "@/components/Stampy";
 import { Toast } from "@/components/Toast";
 import { Collection } from "@/data/collections";
 import { getFriend } from "@/data/compose";
@@ -18,6 +18,9 @@ const collectionInk = colors.textPrimary;
 
 export default function CollectionsScreen() {
   const { collections, notice } = useCollections();
+  // Drafts sit apart from sent collections so it’s clear which ones your friend can’t see yet.
+  const drafts = collections.filter((c) => !c.sentAt);
+  const sent = collections.filter((c) => !!c.sentAt);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -41,24 +44,39 @@ export default function CollectionsScreen() {
       footer={<Button label="New collection" icon="add" onPress={() => router.push("/collections/new")} />}
     >
       {collections.length === 0 ? (
-        <View style={styles.empty}>
-          <Stampy pose="wave" size={110} />
-          <Text style={styles.emptyTitle}>No collections yet</Text>
-          <Text style={styles.emptyMsg}>
-            A collection is a bundle of letters for one friend, each opening on its own day or mood.
-          </Text>
-        </View>
+        <EmptyState
+          pose="wave"
+          title="No collections yet"
+          message="A collection is a bundle of letters for one friend, each opening on its own day or mood."
+        />
       ) : (
-        <>
-          <Text style={styles.section} accessibilityRole="header">
-            YOUR COLLECTIONS
-          </Text>
-          <View style={styles.list}>
-            {collections.map((c) => (
-              <CollectionCard key={c.id} collection={c} reduceMotion={reduceMotion} />
-            ))}
-          </View>
-        </>
+        <View style={{ gap: spacing.lg }}>
+          {drafts.length > 0 && (
+            <View>
+              <Text style={styles.section} accessibilityRole="header">
+                DRAFTS · {drafts.length}
+              </Text>
+              <Text style={styles.sectionNote}>Only you can see these until you send them.</Text>
+              <View style={styles.list}>
+                {drafts.map((c) => (
+                  <CollectionCard key={c.id} collection={c} reduceMotion={reduceMotion} />
+                ))}
+              </View>
+            </View>
+          )}
+          {sent.length > 0 && (
+            <View>
+              <Text style={styles.section} accessibilityRole="header">
+                SENT · {sent.length}
+              </Text>
+              <View style={styles.list}>
+                {sent.map((c) => (
+                  <CollectionCard key={c.id} collection={c} reduceMotion={reduceMotion} />
+                ))}
+              </View>
+            </View>
+          )}
+        </View>
       )}
     </ComposeScaffold>
   );
@@ -127,7 +145,7 @@ function CollectionCard({ collection: c, reduceMotion }: { collection: Collectio
           </Text>
           <Text style={styles.status}>{status}</Text>
         </View>
-        <Text style={styles.name}>
+        <Text style={styles.name} numberOfLines={2}>
           {c.name}
         </Text>
         <View style={styles.cardFooter}>
@@ -144,6 +162,7 @@ function CollectionCard({ collection: c, reduceMotion }: { collection: Collectio
 
 const styles = StyleSheet.create({
   section: { ...type.overline, color: colors.textAccent, marginBottom: spacing.sm },
+  sectionNote: { ...type.caption, color: colors.textSecondary, marginTop: -spacing.xs, marginBottom: spacing.sm },
   list: { gap: spacing.md },
   bundle: { width: "100%", paddingBottom: 10 },
   paper: {
@@ -163,7 +182,4 @@ const styles = StyleSheet.create({
   cardFooter: { marginTop: "auto", paddingTop: spacing.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
   letterCount: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   metadata: { ...type.caption, fontSize: 13, lineHeight: 18, color: collectionInk },
-  empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingHorizontal: spacing.md },
-  emptyTitle: { ...type.h2, color: colors.textPrimary, marginTop: spacing.sm },
-  emptyMsg: { ...type.body, color: colors.textSecondary, textAlign: "center" },
 });

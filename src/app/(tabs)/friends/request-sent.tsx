@@ -26,7 +26,7 @@ export default function RequestSent() {
           <Button label="Done" onPress={() => router.dismissTo("/friends")} />
           <Button
             label="Cancel request"
-            variant="secondary"
+            variant="text"
             onPress={() => {
               cancelRequest(person.id);
               showNotice(`Request to ${person.name} canceled`);

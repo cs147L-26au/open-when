@@ -1,9 +1,9 @@
-// Letters › Received: where every letter waits until it's time (simple task).
-// Letters › Sent: drafts and letters you've sent, with edit and delete (moderate task).
+// Letters › Received: where every letter waits until it’s time (simple task).
+// Letters › Sent: drafts and letters you’ve sent, with edit and delete (moderate task).
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -12,23 +12,29 @@ import { AppBar } from "@/components/AppBar";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { EmptyState } from "@/components/EmptyState";
 import { Dropdown } from "@/components/Dropdown";
-import { FilterChips } from "@/components/FilterChips";
 import { InfoDialog } from "@/components/InfoDialog";
-import { Stampy } from "@/components/Stampy";
 import { SwipeToDeleteRow } from "@/components/SwipeToDeleteRow";
 import { Toast } from "@/components/Toast";
 import { getFriend, openWhenShort, SavedDraft, SentLetter } from "@/data/compose";
-import { Letter, letterTitle, shortDate } from "@/data/letters";
+import { getReceivedCollection, Letter, letterTitle, receivedStatus, shortDate } from "@/data/letters";
 import { useCompose } from "@/state/ComposeContext";
 import { useLetters } from "@/state/LettersContext";
+import { useOpenReceived } from "@/state/useOpenReceived";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 
 const SORTS = ["Newest", "Oldest"] as const;
 type Sort = (typeof SORTS)[number];
 
-type ReceivedStatus = "all" | "ready" | "locked" | "opened";
-type SentStatus = "all" | "locked" | "opened" | "drafts";
+const RECEIVED_STATUSES = ["all", "ready", "locked", "opened"] as const;
+type ReceivedStatus = (typeof RECEIVED_STATUSES)[number];
+const SENT_STATUSES = ["all", "locked", "opened", "drafts"] as const;
+type SentStatus = (typeof SENT_STATUSES)[number];
+const RECEIVED_LABEL: Record<ReceivedStatus, string> = { all: "All letters", ready: "Ready to open", locked: "Locked", opened: "Opened" };
+const SENT_LABEL: Record<SentStatus, string> = { all: "All letters", locked: "Locked", opened: "Opened", drafts: "Drafts" };
+const receivedLabel = (s: ReceivedStatus) => RECEIVED_LABEL[s];
+const sentLabel = (s: SentStatus) => SENT_LABEL[s];
 
 // Newest first by date; letters from the same day fall back to the exact time they were sent.
 function bySent(sort: Sort) {
@@ -51,13 +57,25 @@ export default function LettersScreen() {
   const [pendingDeleteSent, setPendingDeleteSent] = useState<SentLetter | null>(null);
   const [sentOptions, setSentOptions] = useState<SentLetter | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [sealedLetter, setSealedLetter] = useState<Letter | null>(null);
 
   const people = useMemo(() => ["All people", ...Array.from(new Set(letters.map((l) => l.from)))], [letters]);
+  // Drafts count too, so a draft to someone you haven’t sent to yet can still be filtered.
   const sentPeople = useMemo(
-    () => ["All people", ...Array.from(new Set(sent.map((l) => getFriend(l.toId)?.name ?? "")))],
-    [sent],
+    () => [
+      "All people",
+      ...Array.from(new Set([...sent.map((l) => l.toId), ...drafts.map((d) => d.toId)].map((id) => getFriend(id)?.name).filter((n): n is string => !!n))),
+    ],
+    [sent, drafts],
   );
+
+  // If the picked person’s last letter is deleted, they drop out of the list: go back to everyone
+  // rather than leaving an empty inbox filtered by someone you can’t see.
+  useEffect(() => {
+    if (!people.includes(person)) setPerson("All people");
+  }, [people, person]);
+  useEffect(() => {
+    if (!sentPeople.includes(sentPerson)) setSentPerson("All people");
+  }, [sentPeople, sentPerson]);
 
   const sentForPerson = useMemo(
     () => (sentPerson === "All people" ? sent : sent.filter((l) => getFriend(l.toId)?.name === sentPerson)),
@@ -96,14 +114,7 @@ export default function LettersScreen() {
     );
   }, [lettersForPerson, status, sort]);
 
-  const openLetter = (letter: Letter) => {
-    if (letter.status === "locked") {
-      setSealedLetter(letter);
-      return;
-    }
-    if (letter.status === "ready") router.push({ pathname: "/letter/[id]", params: { id: letter.id } });
-    else router.push({ pathname: "/letter/[id]/listen", params: { id: letter.id } });
-  };
+  const { open: openLetter, lockedDialog } = useOpenReceived();
 
   const showHelp = () => setHelpOpen(true);
 
@@ -112,9 +123,10 @@ export default function LettersScreen() {
       <StatusBar style="dark" />
       <AppBar
         title="Letters"
+        divider
         right={
           <Pressable onPress={showHelp} hitSlop={12} accessibilityRole="button" accessibilityLabel="Help">
-            <Ionicons name="help-circle-outline" size={26} color={colors.textPrimary} />
+            <Ionicons name="help-circle-outline" size={24} color={colors.iconDefault} />
           </Pressable>
         }
       />
@@ -137,29 +149,28 @@ export default function LettersScreen() {
         {view === "Sent" ? (
           <ScrollView contentContainerStyle={{ paddingBottom: spacing.lg }}>
             {sent.length + drafts.length === 0 ? (
-              <View style={styles.empty}>
-                <Stampy pose="sleeping" size={150} />
-                <Text style={styles.hand}>Nothing sent yet.</Text>
-                <Text style={styles.emptyMsg}>Write your first letter. It stays sealed until the moment you pick.</Text>
-              </View>
+              <EmptyState title="Nothing sent yet" message="Write your first letter. It stays sealed until the moment you pick." />
             ) : (
               <>
                 <View style={styles.filters}>
-                  <Dropdown compact label="Person" value={sentPerson} options={sentPeople} onChange={setSentPerson} />
-                  <Dropdown compact label="Sort by" value={sentSort} options={SORTS} onChange={setSentSort} />
-                </View>
-                <View style={styles.chips}>
-                  <FilterChips
-                    label="Show"
-                    value={sentStatus}
-                    onChange={setSentStatus}
-                    options={[
-                      { value: "all", label: "All" },
-                      { value: "locked", label: "Locked" },
-                      { value: "opened", label: "Opened" },
-                      { value: "drafts", label: "Drafts" },
-                    ]}
+                  <Dropdown
+                    compact
+                    label="Person"
+                    value={sentPerson}
+                    options={sentPeople}
+                    onChange={setSentPerson}
+                    active={sentPerson !== "All people"}
                   />
+                  <Dropdown
+                    compact
+                    label="Status"
+                    value={sentStatus}
+                    options={SENT_STATUSES}
+                    getLabel={sentLabel}
+                    onChange={setSentStatus}
+                    active={sentStatus !== "all"}
+                  />
+                  <Dropdown compact label="Sort by" value={sentSort} options={SORTS} onChange={setSentSort} />
                 </View>
                 <View style={styles.list}>
                   {shownDrafts.length > 0 && <Text style={styles.section}>DRAFTS</Text>}
@@ -201,36 +212,26 @@ export default function LettersScreen() {
         ) : (
           <ScrollView contentContainerStyle={{ paddingBottom: spacing.lg }}>
             <View style={styles.filters}>
-              <Dropdown compact label="Person" value={person} options={people} onChange={setPerson} />
-              <Dropdown compact label="Sort by" value={sort} options={SORTS} onChange={setSort} />
-            </View>
-            <View style={styles.chips}>
-              <FilterChips
-                label="Show"
+              <Dropdown compact label="Person" value={person} options={people} onChange={setPerson} active={person !== "All people"} />
+              <Dropdown
+                compact
+                label="Status"
                 value={status}
+                options={RECEIVED_STATUSES}
+                getLabel={receivedLabel}
                 onChange={setStatus}
-                options={[
-                  { value: "all", label: "All" },
-                  { value: "locked", label: "Locked" },
-                  { value: "ready", label: "Unopened" },
-                  { value: "opened", label: "Opened" },
-                ]}
+                active={status !== "all"}
               />
+              <Dropdown compact label="Sort by" value={sort} options={SORTS} onChange={setSort} />
             </View>
 
             {shown.length === 0 && lettersForPerson.length > 0 ? (
               <Text style={[styles.filterEmpty, { paddingHorizontal: spacing.lg, marginTop: spacing.md }]}>
-                No {status === "ready" ? "unopened letters" : `${status} letters`}
+                No {RECEIVED_LABEL[status].toLowerCase()} letters
                 {person === "All people" ? "" : ` from ${person}`}.
               </Text>
             ) : shown.length === 0 ? (
-              <View style={styles.empty}>
-                <Stampy pose="sleeping" size={150} />
-                <Text style={styles.hand}>Nothing new yet.</Text>
-                <Text style={styles.emptyMsg}>
-                  No new letters. When a friend sends you one, it waits here until you open it.
-                </Text>
-              </View>
+              <EmptyState title="Nothing new yet" message="When a friend sends you a letter, it waits here until you open it." />
             ) : (
               <View style={styles.list}>
                 {shown.map((letter) => (
@@ -258,7 +259,9 @@ export default function LettersScreen() {
       <ConfirmDialog
         visible={!!pendingDelete}
         title="Delete this letter?"
-        message="It will be removed from Open When for good. You can't get it back."
+        message="It’s deleted from Open When for good. You can’t undo this."
+        cancelLabel="Keep"
+        destructive
         confirmLabel="Delete letter"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
@@ -275,18 +278,11 @@ export default function LettersScreen() {
         overline="HOW IT WORKS"
         title="How Letters work"
         message={
-          'Friends send letters that stay sealed until a date or a feeling they picked. When one is ready, Stampy brings it to you. Swipe left on a letter to delete it.\n\nTap “Write a letter” to write your own. You can edit or delete a letter you sent until your friend opens it.'
+          'Friends send letters that stay sealed until a date or a mood they picked. Date letters stay locked until their day. Mood letters arrive when your ring senses that mood, but you can open one early anytime. Swipe left on a letter to delete it.\n\nTap “Write a letter” to write your own. You can edit or delete a letter you sent until your friend opens it.'
         }
         onClose={() => setHelpOpen(false)}
       />
-      <InfoDialog
-        visible={!!sealedLetter}
-        overline="STILL SEALED"
-        title={sealedLetter ? `From ${sealedLetter.from}` : ""}
-        message={sealedLetter ? `${sealedLetter.from} set this to open when ${sealedLetter.openWhen}. Stampy will let you know when it's time.` : ""}
-        buttonLabel="Okay"
-        onClose={() => setSealedLetter(null)}
-      />
+      {lockedDialog}
 
       <ActionSheet
         visible={!!sentOptions}
@@ -316,9 +312,10 @@ export default function LettersScreen() {
 
       <ConfirmDialog
         visible={!!pendingDeleteSent}
-        overline="STILL LOCKED"
         title="Delete this letter?"
-        message={`${getFriend(pendingDeleteSent?.toId)?.name ?? "Your friend"} won't get it. You can't get it back.`}
+        message={`${getFriend(pendingDeleteSent?.toId)?.name ?? "Your friend"} won’t receive it, and it’ll be deleted from Open When for good. You can’t undo this.`}
+        cancelLabel="Keep"
+        destructive
         confirmLabel="Delete letter"
         onCancel={() => setPendingDeleteSent(null)}
         onConfirm={() => {
@@ -335,13 +332,14 @@ export default function LettersScreen() {
 
 function LetterRow({ letter, onPress }: { letter: Letter; onPress: () => void }) {
   const title = letterTitle(letter);
-  const status = letter.status === "ready" ? "Ready to open" : letter.status === "opened" ? "Opened" : "Locked";
+  const collection = getReceivedCollection(letter.collectionId);
+  const status = receivedStatus(letter);
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.bgSunken }]}
       accessibilityRole="button"
-      accessibilityLabel={`${letter.from}. ${title}. ${status}. ${shortDate(letter.receivedAt)}`}
+      accessibilityLabel={`${letter.from}. ${title}. ${status}. ${shortDate(letter.receivedAt)}${collection ? `. Part of ${collection.name}` : ""}`}
     >
       <Avatar initials={letter.initials} source={getFriend(letter.fromId)?.avatar} size={40} />
       <View style={styles.rowText}>
@@ -349,16 +347,30 @@ function LetterRow({ letter, onPress }: { letter: Letter; onPress: () => void })
           <Text style={styles.name} numberOfLines={1}>{letter.from}</Text>
           <Text style={styles.date}>{shortDate(letter.receivedAt)}</Text>
         </View>
-        <View style={styles.rowTop}>
-          <Text style={styles.sub} numberOfLines={1}>
-            {title}
-          </Text>
+        {/* The whole "When…" line wraps, so you always know what a letter is for before opening it. */}
+        <Text style={styles.sub}>{title}</Text>
+        <View style={styles.meta}>
           <View style={styles.letterStatus}>
             {letter.status === "locked" && (
               <Ionicons name="lock-closed-outline" size={13} color={colors.textSecondary} accessible={false} />
             )}
             <Text style={[styles.statusLabel, letter.status === "ready" && { color: colors.textLink }]}>{status}</Text>
           </View>
+          {/* Letters that came in a collection say so, and the tag opens the whole bundle. */}
+          {collection && (
+            <Pressable
+              onPress={() => router.push({ pathname: "/received/[id]", params: { id: collection.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Part of ${collection.name}. See all letters in this collection`}
+              hitSlop={6}
+              style={({ pressed }) => [styles.collectionTag, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="folder-open-outline" size={13} color={colors.textLink} accessible={false} />
+              <Text style={styles.collectionTagText} numberOfLines={1}>
+                {collection.name}
+              </Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </Pressable>
@@ -432,10 +444,10 @@ function DraftCard({ draft, onPress }: { draft: SavedDraft; onPress: () => void 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgCanvas },
   body: { flex: 1 },
-  segment: { flexDirection: "row", marginHorizontal: spacing.lg, marginTop: spacing.md, gap: 9 },
+  segment: { flexDirection: "row", marginHorizontal: spacing.lg, marginTop: spacing.md, gap: spacing.xs },
   segmentItem: { flex: 1, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   segmentActive: { backgroundColor: colors.actionSoft },
-  filters: { flexDirection: "row", gap: spacing.xs, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   list: { marginTop: spacing.md, marginHorizontal: spacing.lg },
   row: {
     flexDirection: "row",
@@ -450,15 +462,24 @@ const styles = StyleSheet.create({
   rowTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.xs },
   name: { ...type.h3, fontSize: 16, color: colors.textPrimary, flexShrink: 1 },
   date: { ...type.caption, color: colors.textSecondary, flexShrink: 0, minWidth: 48, textAlign: "right" },
-  sub: { ...type.body, color: colors.textSecondary, flex: 1, minWidth: 0 },
+  sub: { ...type.body, color: colors.textSecondary, marginTop: 1 },
+  meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs, marginTop: spacing.xxs },
   letterStatus: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, flexShrink: 0 },
   statusLabel: { ...type.caption, color: colors.textSecondary },
+  collectionTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    gap: spacing.xxs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    backgroundColor: colors.actionSoft,
+  },
+  collectionTagText: { ...type.caption, color: colors.textLink, flexShrink: 1 },
   hint: { ...type.caption, color: colors.textSecondary, textAlign: "center", marginTop: spacing.md },
-  empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.xs },
-  hand: { ...type.hand, color: colors.textAccent },
-  emptyMsg: { ...type.body, color: colors.textPrimary, textAlign: "center" },
   filterEmpty: { ...type.body, color: colors.textSecondary, paddingVertical: spacing.sm },
-  chips: { marginTop: spacing.xs, paddingHorizontal: spacing.lg },
   section: { ...type.overline, color: colors.textAccent, marginTop: spacing.xs, marginBottom: spacing.xs },
   card: {
     flexDirection: "row",
