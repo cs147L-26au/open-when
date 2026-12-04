@@ -19,7 +19,7 @@ import { goToLetters } from "@/state/goToLetters";
 import { useLetters } from "@/state/LettersContext";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
 
-// Placeholder recording (macOS text-to-speech). Replace this file with a real voice note.
+// Recorded voice note for Pri’s first-day letter.
 const PRI_AUDIO = require("../../../../assets/audio/pri-first-day.m4a");
 
 export default function ListenScreen() {
