@@ -13,7 +13,7 @@ import { StampyLine } from "@/components/StampyLine";
 import { Toast } from "@/components/Toast";
 import { Collection, CollectionMessage, collectionOverline } from "@/data/collections";
 import { getFriend, openWhenShort } from "@/data/compose";
-import { shortDate } from "@/data/letters";
+import { writtenStatus, writtenTitle } from "@/data/letters";
 import { useCollections } from "@/state/CollectionsContext";
 import { useCompose } from "@/state/ComposeContext";
 import { colors, radius, spacing, type } from "@/theme/tokens";
@@ -218,11 +218,12 @@ type RowProps = {
   onOptions: () => void;
 };
 
-// Lead with the opening condition; the message itself is shown after tapping.
+// Same shape as Sent and Received rows: the "open when" title, then its status. The letter itself
+// is shown after tapping.
 function MessageRow({ collection, message: m, onOptions }: RowProps) {
   const locked = !m.openedAt;
-  const [title, time] = openWhenShort(m.openWhen).split(" · ");
-  const detail = m.openedAt ? `Opened ${shortDate(m.openedAt)}` : time;
+  const title = writtenTitle(m.openWhen);
+  const detail = writtenStatus(m.openWhen, m.openedAt);
   return (
     <View style={styles.row}>
       <Pressable
@@ -230,14 +231,17 @@ function MessageRow({ collection, message: m, onOptions }: RowProps) {
           router.push({ pathname: "/collections/[id]/message/[messageId]", params: { id: collection.id, messageId: m.id } })
         }
         accessibilityRole="button"
-        accessibilityLabel={`${title}${detail ? `. ${detail}` : ""}`}
+        accessibilityLabel={`${title}. ${detail}`}
         accessibilityHint="Opens the letter"
         style={({ pressed }) => [styles.messageTarget, pressed && { backgroundColor: colors.bgSunken }]}
       >
         <Text style={styles.preview} numberOfLines={2}>
           {title}
         </Text>
-        {detail && <Text style={styles.detail}>{detail}</Text>}
+        <View style={styles.status}>
+          {locked && <Ionicons name="lock-closed-outline" size={13} color={colors.textSecondary} accessible={false} />}
+          <Text style={styles.detail}>{detail}</Text>
+        </View>
       </Pressable>
       {locked && (
         <Pressable
@@ -272,6 +276,7 @@ const styles = StyleSheet.create({
   },
   messageTarget: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" },
   preview: { ...type.body, fontSize: 16, fontFamily: type.labelSmall.fontFamily, color: colors.textPrimary },
-  detail: { ...type.caption, color: colors.textSecondary, marginTop: 2 },
+  status: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, marginTop: 2 },
+  detail: { ...type.caption, color: colors.textSecondary },
   action: { alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: radius.full },
 });

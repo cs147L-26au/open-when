@@ -18,7 +18,7 @@ import { InfoDialog } from "@/components/InfoDialog";
 import { SwipeToDeleteRow } from "@/components/SwipeToDeleteRow";
 import { Toast } from "@/components/Toast";
 import { getFriend, openWhenShort, SavedDraft, SentLetter } from "@/data/compose";
-import { getReceivedCollection, Letter, letterTitle, receivedStatus, shortDate } from "@/data/letters";
+import { getReceivedCollection, Letter, letterTitle, receivedStatus, shortDate, writtenStatus, writtenTitle } from "@/data/letters";
 import { useCompose } from "@/state/ComposeContext";
 import { useLetters } from "@/state/LettersContext";
 import { useOpenReceived } from "@/state/useOpenReceived";
@@ -391,21 +391,27 @@ function SentCard({
   const friend = getFriend(letter.toId);
   if (!friend) return null;
   const when = openWhenShort(letter.openWhen, letter.label);
-  const status = letter.openedAt
-    ? `${when} · opened ${shortDate(letter.openedAt)}`
-    : `Locked · ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
+  // Same shape as a received row: who, the "open when" title, then its status.
+  const title = writtenTitle(letter.openWhen, letter.label);
+  const status = writtenStatus(letter.openWhen, letter.openedAt, letter.label);
   return (
     <View style={[styles.card, shadows.soft, highlighted && styles.cardHighlight]}>
       <Pressable
         onPress={onPress}
         style={{ flex: 1, paddingVertical: spacing.sm }}
         accessibilityRole="button"
-        accessibilityLabel={`To ${friend.name}, ${status}`}
+        accessibilityLabel={`To ${friend.name}. ${title}. ${status}`}
       >
         <Text style={styles.name}>To {friend.name}</Text>
-        <Text style={styles.cardSub} numberOfLines={2}>
-          {status}
+        <Text style={styles.sub} numberOfLines={2}>
+          {title}
         </Text>
+        <View style={[styles.letterStatus, { marginTop: spacing.xxs }]}>
+          {!letter.openedAt && (
+            <Ionicons name="lock-closed-outline" size={13} color={colors.textSecondary} accessible={false} />
+          )}
+          <Text style={styles.statusLabel}>{status}</Text>
+        </View>
       </Pressable>
       {!letter.openedAt && (
         <Pressable

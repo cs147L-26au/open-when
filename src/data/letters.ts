@@ -1,6 +1,6 @@
 // Hard-coded letters for the hi-fi prototype (no backend yet).
 // "Wizard of Oz" note: Pri’s letter is already unlocked because "today" is the user’s first day.
-import { daysFromToday } from "@/data/compose";
+import { daysFromToday, longDate, OpenWhen, timeLabel } from "@/data/compose";
 
 export type LetterKind = "voice" | "text" | "photo";
 export type LetterStatus = "ready" | "locked" | "opened";
@@ -53,7 +53,7 @@ export const INITIAL_LETTERS: Letter[] = [
     status: "ready",
     peek: "Hey you. First day.",
     transcript:
-      "Hey you. First day. You’ve been preparing for this since we were nineteen. Go get 'em. I’m right here if it gets too chaotic.",
+      "Hey you. First day. You’ve been preparing for this since we were nineteen. Go get ’em. I’m right here if it gets too chaotic.",
   },
   // Maya’s collection for the move: one already opened, two still sealed.
   {
@@ -141,6 +141,25 @@ export function letterTitle(letter: Letter): string {
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/**
+ * Title for a letter you wrote (Sent tab, collection rows), matching how received letters lead with
+ * their "open when" moment: "When you miss home", "When you’re stressed", "On Fri, Dec 18".
+ */
+export function writtenTitle(openWhen: OpenWhen, label?: string): string {
+  if (label) return label;
+  return openWhen.type === "mood" ? `When you’re ${openWhen.mood}` : `On ${longDate(openWhen.date)}`;
+}
+
+/**
+ * Status under that title, worded like receivedStatus: "Opened Oct 30", "Locked · Dec 18", or "Locked".
+ * When the title is already the date ("On Fri, Dec 18"), it gives the unlock time instead: "Locked · 9:00 AM".
+ */
+export function writtenStatus(openWhen: OpenWhen, openedAt?: string, label?: string): string {
+  if (openedAt) return `Opened ${shortDate(openedAt)}`;
+  if (openWhen.type === "mood") return "Locked";
+  return label ? `Locked · ${shortDate(openWhen.date)}` : `Locked · ${timeLabel(openWhen.time)}`;
 }
 
 export function getReceivedCollection(id: string | undefined): ReceivedCollection | undefined {
