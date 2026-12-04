@@ -125,6 +125,9 @@ function CollectionCard({ collection: c, reduceMotion }: { collection: Collectio
   const status = c.sentAt ? "Sent" : "Draft";
   const count = c.messages.length;
   const letterCount = `${count} ${count === 1 ? "letter" : "letters"}`;
+  // The section heading already says Sent or Drafts, so a sent card shows how many have been opened instead.
+  const opened = c.messages.filter((m) => m.openedAt).length;
+  const progress = c.sentAt && count > 0 ? `${opened} of ${count} opened` : undefined;
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/collections/[id]", params: { id: c.id } })}
@@ -133,7 +136,7 @@ function CollectionCard({ collection: c, reduceMotion }: { collection: Collectio
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       accessibilityRole="button"
-      accessibilityLabel={`${c.name}, to ${friend?.name ?? "a friend"}. ${status}. ${letterCount}`}
+      accessibilityLabel={`${c.name}, to ${friend?.name ?? "a friend"}. ${status}. ${letterCount}${progress ? `, ${progress}` : ""}`}
       style={styles.bundle}
     >
       <Animated.View style={[styles.paper, styles.backSheet, backMotion]} pointerEvents="none" accessible={false} />
@@ -143,7 +146,7 @@ function CollectionCard({ collection: c, reduceMotion }: { collection: Collectio
           <Text style={styles.friend} numberOfLines={1}>
             To {friend?.name ?? "a friend"}
           </Text>
-          <Text style={styles.status}>{status}</Text>
+          {progress && <Text style={styles.status}>{progress}</Text>}
         </View>
         <Text style={styles.name} numberOfLines={2}>
           {c.name}

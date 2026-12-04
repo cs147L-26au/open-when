@@ -178,7 +178,7 @@ export function timeLabel(time: string = DEFAULT_TIME): string {
 /** Line under the Open when buttons: "Opens when Maya’s ring senses they’re stressed". */
 export function openWhenSummary(friend: Friend, rule: OpenWhen): string {
   if (rule.type === "date") return `Opens ${longDate(rule.date)} at ${timeLabel(rule.time)} their time`;
-  return `Opens when ${friend.name}'s ring senses they’re ${rule.mood}`;
+  return `Opens when ${friend.name}’s ring senses they’re ${rule.mood}`;
 }
 
 /** Short version under "To Maya" and on letter cards: "Opens Fri, Nov 20 · 6:30 PM" / "Opens when they’re stressed". */
