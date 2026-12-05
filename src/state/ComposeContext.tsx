@@ -43,7 +43,8 @@ type ComposeState = {
 const ComposeContext = createContext<ComposeState | null>(null);
 
 let nextId = 1;
-const newId = (prefix: string) => `${prefix}-${Date.now()}-${nextId++}`;
+// Random suffix: ids are unique across everyone's letters in the database, not just yours.
+const newId = (prefix: string) => `${prefix}-${Date.now()}-${nextId++}-${Math.random().toString(36).slice(2, 8)}`;
 
 export function ComposeProvider({ children }: { children: ReactNode }) {
   const { addSent, updateSent, saveDraft, deleteDraft } = useLetters();

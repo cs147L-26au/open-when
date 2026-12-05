@@ -46,12 +46,22 @@ export default function EditProfile() {
     }
   };
 
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const save = async () => {
     if (clean !== account.username && PEOPLE.some((p) => p.username === clean)) {
       setTaken(true);
       return;
     }
-    updateAccount({ ...account, displayName: name.trim(), username: clean, photoUri });
+    setSaving(true);
+    setSaveError(null);
+    const error = await updateAccount({ ...account, displayName: name.trim(), username: clean, photoUri });
+    setSaving(false);
+    if (error) {
+      if (/taken/.test(error)) setTaken(true);
+      else setSaveError(error);
+      return;
+    }
     showNotice("Profile updated");
     router.back();
   };
@@ -70,7 +80,7 @@ export default function EditProfile() {
           {taken ? (
             <Button label="Try another username" onPress={tryAnother} />
           ) : (
-            <Button label="Save changes" onPress={save} disabled={!canSave} />
+            <Button label={saving ? "Saving…" : "Save changes"} onPress={save} disabled={!canSave || saving} />
           )}
           <Button label="Cancel" variant="text" onPress={() => router.back()} />
         </>
@@ -96,6 +106,7 @@ export default function EditProfile() {
           </View>
           {photoError && <Text style={styles.photoError} accessibilityRole="alert">{photoError}</Text>}
         </View>
+        {saveError && <Text style={styles.photoError} accessibilityRole="alert">{saveError}</Text>}
         <TextField label="Display name" value={name} onChangeText={setName} autoCapitalize="words" />
         <View>
           <TextField

@@ -28,9 +28,18 @@ npm install
 npm start
 ```
 
-**Supabase:** copy `.env.example` to `.env` and fill in the project URL and anon key (the group's
-`.env` is on Canvas; it is never committed). For a new Supabase project, run `supabase/schema.sql` once
-in the SQL editor. Without a `.env` the app still runs, on demo data only.
+**Supabase (needed to sign in):** copy `.env.example` to `.env` and fill in the project URL and anon
+key (the group's `.env` is on Canvas; it is never committed). Our Supabase project is already set up.
+For a new project, run these once in the Supabase SQL editor, in order: `supabase/schema.sql`,
+`supabase/demo.sql`, `supabase/test-accounts.sql`. Then load the demo data with
+`node --env-file=.env scripts/seed-demo.mjs` (it also uploads Pri's voice note).
+
+**Test accounts:** `supabase/test-accounts.sql` lists them and their shared password. Sign in as
+`jamie@openwhen.test` for the demo. Sign in as a friend (Maya, Pri, Brian, Sammy) to send Jamie
+letters, as `alex@openwhen.test` to try adding a new friend, or as Jordan or Riley, who have sent
+Jamie friend requests. New accounts can sign up in the app. While "Confirm email" is on in Supabase
+(Authentication → Sign In / Providers), a new account must click the link in its email before it can
+sign in.
 
 Scan the QR code with an **SDK 58 Expo Go** app. Keep your phone and computer on the same network.
 If the network blocks local connections (common on campus Wi-Fi), use `npm run start:tunnel`.
@@ -38,13 +47,18 @@ If the network blocks local connections (common on campus Wi-Fi), use `npm run s
 To use the development build instead (needed for live voice transcription), install the group's
 dev build and run `npm run start:dev`. See [Builds](#builds).
 
-**Reset the demo:** Settings → **⋯** → Reset demo puts every letter, friend, and collection back to the start.
+**Reset the demo:** signed in as Jamie, Settings → **⋯** → Reset demo puts Jamie's letters, friends, and
+collections back to the start (or run `node --env-file=.env scripts/seed-demo.mjs`).
 
 ## Prototype limitations ("Wizard of Oz")
 
-- **Supabase backend.** Sent letters, drafts, and collections are saved in Supabase (table `items`)
-  and loaded on start, so they survive restarts. Everyone shares one demo account; there is no sign-in.
-  Friends and received letters are still built-in demo data, so the receive task always works.
+- **Accounts and data are real.** Everyone signs in with email and password (Supabase Auth). Letters,
+  collections, drafts, and friend requests are saved in Supabase and go only to the friend you pick.
+  Row-level security lets only the sender and recipient read a letter, and you can send only to
+  friends. Photos and voice notes are kept in a private storage bucket. If a save fails (say the
+  connection drops), the app tries again.
+- **Time locks are enforced by the app**, not the server: a recipient's app hides a letter until it opens.
+- **Profile photos** you pick stay on that phone; other people see the built-in avatar.
 - **Public holidays** in the date picker come from the free [Nager.Date API](https://date.nager.at) (US holidays).
 - **Today is always your first day.** Pri's letter is unlocked on launch, and seeded dates are relative
   to the phone's current date so they stay believable whenever you demo.

@@ -32,20 +32,46 @@ export type Friend = {
   avatar?: ImageSourcePropType;
 };
 
+/** Pictures for the test accounts (profiles.avatar names one of these). */
+const AVATARS: Record<string, ImageSourcePropType> = {
+  maya: require("../../assets/avatars/maya.png"),
+  pri: require("../../assets/avatars/pri.png"),
+  brian: require("../../assets/avatars/brian.png"),
+  sammy: require("../../assets/avatars/sammy.png"),
+  alex: require("../../assets/avatars/alex.png"),
+  jordan: require("../../assets/avatars/jordan.png"),
+  riley: require("../../assets/avatars/riley.png"),
+};
+
+/** A row from the profiles table. */
+export type Profile = { id: string; username: string; display_name: string; avatar: string | null };
+
+export function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.trim().slice(0, 2).toUpperCase() || "?";
+}
+
+export function toFriend(p: Profile): Friend {
+  return {
+    id: p.id,
+    name: p.display_name,
+    username: p.username,
+    initials: initialsOf(p.display_name),
+    avatar: p.avatar ? AVATARS[p.avatar] : undefined,
+  };
+}
+
 /**
- * Everyone on Open When the prototype knows about. Who’s actually your friend lives in
- * FriendsContext (see INITIAL_FRIEND_IDS in data/friends.ts); getFriend still finds people
- * you’ve removed so letters you already exchanged keep their names.
+ * Everyone on Open When the app knows about (every profile, loaded by FriendsContext after you
+ * sign in). Who's actually your friend lives in FriendsContext; getFriend still finds people
+ * you've removed so letters you already exchanged keep their names.
  */
-export const PEOPLE: Friend[] = [
-  { id: "maya", avatar: require("../../assets/avatars/maya.png"), name: "Maya", username: "maya", initials: "MA" },
-  { id: "pri", avatar: require("../../assets/avatars/pri.png"), name: "Pri", username: "pri", initials: "PR" },
-  { id: "brian", avatar: require("../../assets/avatars/brian.png"), name: "Brian", username: "brian", initials: "BR" },
-  { id: "sammy", avatar: require("../../assets/avatars/sammy.png"), name: "Sammy", username: "sammy", initials: "SA" },
-  { id: "alex", avatar: require("../../assets/avatars/alex.png"), name: "Alex", username: "alex", initials: "AL" },
-  { id: "jordan", avatar: require("../../assets/avatars/jordan.png"), name: "Jordan", username: "jordan", initials: "JO" },
-  { id: "riley", avatar: require("../../assets/avatars/riley.png"), name: "Riley", username: "riley", initials: "RI" },
-];
+export const PEOPLE: Friend[] = [];
+
+export function setPeople(people: Friend[]) {
+  PEOPLE.splice(0, PEOPLE.length, ...people);
+}
 
 export function getFriend(id: string | undefined): Friend | undefined {
   return PEOPLE.find((f) => f.id === id);
@@ -64,8 +90,10 @@ export const DEFAULT_TIME = "09:00";
 
 /** One continuous take. "Add to recording" appends another segment; playback runs them in order. */
 export type VoiceSegment = {
-  /** File recorded with expo-audio. Missing when the recording was simulated. */
+  /** File recorded with expo-audio (or a signed download link). Missing when the recording was simulated. */
   uri?: string;
+  /** Where the file is saved in Supabase Storage, once the letter has been sent. */
+  path?: string;
   seconds: number;
 };
 
@@ -82,7 +110,13 @@ export type VoiceNote = {
 };
 
 /** A photo taken with the camera or picked from the camera roll (local file URI). */
-export type PhotoChoice = { uri: string; width?: number; height?: number };
+export type PhotoChoice = {
+  uri: string;
+  width?: number;
+  height?: number;
+  /** Where the file is saved in Supabase Storage, once the letter has been sent. */
+  path?: string;
+};
 
 /** Everything the composer collects. Drafts and the in-progress letter share this shape. */
 export type ComposeDraft = {
@@ -112,21 +146,6 @@ export type SentLetter = {
   /** Overrides the generated "open when" wording, for seeded letters. */
   label?: string;
 };
-
-export const INITIAL_SENT: SentLetter[] = [
-  // Seeded so Sent has something to sort and filter before the tester sends their own.
-  {
-    id: "to-brian-miss-home",
-    toId: "brian",
-    openWhen: { type: "mood", mood: "lonely" },
-    label: "When you miss home",
-    kind: "text",
-    text: "Remember the night we got lost driving back from the lake? Call me. I’ll tell it wrong on purpose.",
-    sentAt: daysFromToday(-43),
-    createdAt: timeFromToday(-43),
-    openedAt: daysFromToday(-35),
-  },
-];
 
 export const TEXT_LIMIT = 2000;
 export const VOICE_LIMIT_SECONDS = 180;

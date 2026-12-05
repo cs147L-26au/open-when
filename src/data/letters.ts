@@ -1,6 +1,6 @@
-// Hard-coded letters for the hi-fi prototype (no backend yet).
-// "Wizard of Oz" note: Pri’s letter is already unlocked because "today" is the user’s first day.
-import { daysFromToday, longDate, OpenWhen, timeLabel } from "@/data/compose";
+// Letters friends sent you, as the Letters › Received screens show them. They're loaded from
+// Supabase (letters and collections sent to you) by LettersContext; see receivedFromRows there.
+import { longDate, OpenWhen, PhotoChoice, timeLabel, VoiceNote } from "@/data/compose";
 
 export type LetterKind = "voice" | "text" | "photo";
 export type LetterStatus = "ready" | "locked" | "opened";
@@ -30,103 +30,23 @@ export type Letter = {
   opensOn?: string;
   /** Set when the letter arrived as part of a friend’s collection (RECEIVED_COLLECTIONS). */
   collectionId?: string;
+  /** The recording, for voice letters (segment uris are signed download links). */
+  voice?: VoiceNote;
+  /** The picture, for photo letters. */
+  photo?: PhotoChoice;
+  /** Exact moment it was written (ms), for ordering letters that arrived the same day. */
+  createdAt?: number;
 };
 
 /** A bundle of letters a friend sent you together. Its letters live in INITIAL_LETTERS. */
 export type ReceivedCollection = { id: string; fromId: string; from: string; name: string };
 
-export const RECEIVED_COLLECTIONS: ReceivedCollection[] = [
-  { id: "maya-move", fromId: "maya", from: "Maya", name: "For your big move" },
-];
+/** Collections friends sent you. Filled by LettersContext when your letters load. */
+export const RECEIVED_COLLECTIONS: ReceivedCollection[] = [];
 
-export const INITIAL_LETTERS: Letter[] = [
-  {
-    id: "pri-first-day",
-    fromId: "pri",
-    from: "Pri",
-    initials: "PR",
-    kind: "voice",
-    openWhen: "your first day",
-    openWhenContext: "Pri set this to open on your first day",
-    receivedAt: daysFromToday(0),
-    opensOn: daysFromToday(0),
-    status: "ready",
-    peek: "Hey you. First day.",
-    transcript:
-      "Hey you. First day. You’ve been preparing for this since we were nineteen. Go get ’em. I’m right here if it gets too chaotic.",
-  },
-  // Maya’s collection for the move: one already opened, two still sealed.
-  {
-    id: "maya-move-boxes",
-    fromId: "maya",
-    from: "Maya",
-    initials: "MA",
-    kind: "text",
-    openWhen: "you unpack the last box",
-    openWhenContext: "Maya set this to open when you unpack the last box",
-    receivedAt: daysFromToday(-6),
-    status: "opened",
-    collectionId: "maya-move",
-    text: "Last box! Go stand in the middle of your new room and look around. You did that. Now order the good takeout, you’ve earned it.",
-  },
-  {
-    id: "maya-move-lonely",
-    fromId: "maya",
-    from: "Maya",
-    initials: "MA",
-    kind: "text",
-    openWhen: "you feel lonely in the new city",
-    openWhenContext: "Maya set this to open when you feel lonely in the new city",
-    receivedAt: daysFromToday(-6),
-    status: "locked",
-    collectionId: "maya-move",
-    peek: "Okay, new-city-lonely is real.",
-    text: "Okay, new-city-lonely is real and it’s allowed. Call me, even if it’s late. Then find one coffee shop and become a regular. That’s step one.",
-  },
-  {
-    id: "maya-move-month",
-    fromId: "maya",
-    from: "Maya",
-    initials: "MA",
-    kind: "text",
-    openWhen: "it’s been a month",
-    openWhenContext: "Maya set this to open once it’s been a month",
-    receivedAt: daysFromToday(-6),
-    opensOn: daysFromToday(24),
-    status: "locked",
-    collectionId: "maya-move",
-    peek: "One month!",
-    text: "One month! Tell me three things you love about it there and one thing you miss about here. I’m keeping score.",
-  },
-  {
-    id: "brian-miss-home",
-    fromId: "brian",
-    from: "Brian",
-    initials: "BR",
-    kind: "text",
-    openWhen: "you miss home",
-    openWhenContext: "Brian set this to open when you miss home",
-    receivedAt: daysFromToday(-21),
-    status: "locked",
-    peek: "Remember the lake?",
-    text: "Remember the night we got lost driving back from the lake? Call me. I’ll tell it wrong on purpose and you can correct me.",
-  },
-  {
-    id: "sammy-laugh",
-    fromId: "sammy",
-    from: "Sammy",
-    initials: "SA",
-    kind: "text",
-    openWhen: "you need a laugh",
-    openWhenContext: "Sammy set this to open when you need a laugh",
-    receivedAt: daysFromToday(-35),
-    status: "locked",
-    peek: "Okay. Deep breath.",
-    text: "Okay. Deep breath. Picture me trying to parallel park at the farmers market while the whole line watched. Twenty minutes. You’re welcome.",
-  },
-];
-
-export const PRI_LETTER_ID = "pri-first-day";
+export function setReceivedCollections(list: ReceivedCollection[]) {
+  RECEIVED_COLLECTIONS.splice(0, RECEIVED_COLLECTIONS.length, ...list);
+}
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

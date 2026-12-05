@@ -9,7 +9,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Stampy } from "@/components/Stampy";
-import { PRI_LETTER_ID } from "@/data/letters";
 import { useLetters } from "@/state/LettersContext";
 import { colors, fonts, radius, shadows, spacing, type } from "@/theme/tokens";
 import { goToLetters } from "@/state/goToLetters";
@@ -30,12 +29,14 @@ function useClock() {
 
 export default function LockScreen() {
   const { time, date } = useClock();
-  const { getLetter } = useLetters();
-  const letter = getLetter(PRI_LETTER_ID);
-  const hasNewLetter = letter?.status === "ready";
+  const { letters } = useLetters();
+  // The newest letter that's ready to open (letters are newest first).
+  const letter = letters.find((l) => l.status === "ready");
+  const hasNewLetter = !!letter;
+  const notifBody = letter ? `Open ${letter.opensOn ? "on" : "when"} ${letter.openWhen}` : "";
 
   const openLetter = () => {
-    if (hasNewLetter) router.push({ pathname: "/letter/[id]", params: { id: PRI_LETTER_ID } });
+    if (letter) router.push({ pathname: "/letter/[id]", params: { id: letter.id } });
     else goToLetters();
   };
 
@@ -61,15 +62,15 @@ export default function LockScreen() {
         <Pressable
           onPress={openLetter}
           accessibilityRole="button"
-          accessibilityLabel="Notification: Letter from Pri. Open on your first day."
+          accessibilityLabel={`Notification: Letter from ${letter?.from}. ${notifBody}.`}
           style={({ pressed }) => [styles.notification, shadows.raised, pressed && { opacity: 0.92 }]}
         >
           <View style={styles.iconBubble}>
             <Stampy pose="happy" size={34} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.notifTitle}>Letter from Pri</Text>
-            <Text style={styles.notifBody}>Open on your first day</Text>
+            <Text style={styles.notifTitle}>Letter from {letter?.from}</Text>
+            <Text style={styles.notifBody} numberOfLines={1}>{notifBody}</Text>
           </View>
           <Ionicons name="chevron-forward" size={22} color={colors.textPrimary} />
         </Pressable>

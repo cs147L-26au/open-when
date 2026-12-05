@@ -9,14 +9,13 @@ import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { IconBadge } from "@/components/IconBadge";
 import { Toast } from "@/components/Toast";
-import { getFriend } from "@/data/compose";
 import { CONTACTS } from "@/data/friends";
 import { useFriends } from "@/state/FriendsContext";
 import { useLetters } from "@/state/LettersContext";
 import { colors, spacing, type } from "@/theme/tokens";
 
 export default function FindFromContacts() {
-  const { contactsSynced, syncContacts, isFriend, incoming, outgoing, sendRequest, acceptRequest } = useFriends();
+  const { contactsSynced, syncContacts, isFriend, incoming, outgoing, sendRequest, acceptRequest, findByUsername } = useFriends();
   const { notice, showNotice } = useLetters();
   const [invited, setInvited] = useState<string[]>([]);
 
@@ -46,8 +45,9 @@ export default function FindFromContacts() {
     );
   }
 
-  const onApp = CONTACTS.filter((c) => c.id && getFriend(c.id));
-  const toInvite = CONTACTS.filter((c) => !c.id);
+  // Contacts' `id` is their Open When username; match it to real accounts.
+  const onApp = CONTACTS.filter((c) => c.id && findByUsername(c.id));
+  const toInvite = CONTACTS.filter((c) => !c.id || !findByUsername(c.id));
 
   return (
     <ComposeScaffold
@@ -60,7 +60,7 @@ export default function FindFromContacts() {
         ON OPEN WHEN · {onApp.length}
       </Text>
       {onApp.map((c) => {
-        const p = getFriend(c.id)!;
+        const p = findByUsername(c.id!)!;
         let action;
         if (isFriend(p.id)) action = <Text style={styles.status}>Friends</Text>;
         else if (outgoing.some((o) => o.id === p.id)) action = <Text style={styles.status}>Requested</Text>;
