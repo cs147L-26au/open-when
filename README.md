@@ -28,6 +28,10 @@ npm install
 npm start
 ```
 
+**Supabase:** copy `.env.example` to `.env` and fill in the project URL and anon key (the group's
+`.env` is on Canvas; it is never committed). For a new Supabase project, run `supabase/schema.sql` once
+in the SQL editor. Without a `.env` the app still runs, on demo data only.
+
 Scan the QR code with an **SDK 58 Expo Go** app. Keep your phone and computer on the same network.
 If the network blocks local connections (common on campus Wi-Fi), use `npm run start:tunnel`.
 
@@ -38,8 +42,10 @@ dev build and run `npm run start:dev`. See [Builds](#builds).
 
 ## Prototype limitations ("Wizard of Oz")
 
-- **No backend.** Friends, letters, and collections are hard-coded in `src/data/` and kept in memory.
-  Restarting the app resets everything.
+- **Supabase backend.** Sent letters, drafts, and collections are saved in Supabase (table `items`)
+  and loaded on start, so they survive restarts. Everyone shares one demo account; there is no sign-in.
+  Friends and received letters are still built-in demo data, so the receive task always works.
+- **Public holidays** in the date picker come from the free [Nager.Date API](https://date.nager.at) (US holidays).
 - **Today is always your first day.** Pri's letter is unlocked on launch, and seeded dates are relative
   to the phone's current date so they stay believable whenever you demo.
 - **The ring is simulated.** Pairing is a short fake search, and mood letters never unlock by themselves.

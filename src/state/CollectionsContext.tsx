@@ -4,6 +4,7 @@ import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, use
 
 import { Collection, CollectionMessage, INITIAL_COLLECTIONS } from "@/data/collections";
 import { PROTOTYPE_TODAY } from "@/data/compose";
+import { useSyncedList } from "@/state/useSyncedList";
 
 type CollectionsState = {
   /** Newest first, the order the Collections grid shows them in. */
@@ -37,6 +38,8 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
   const [collections, setCollections] = useState<Collection[]>(INITIAL_COLLECTIONS);
   const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Collections (and their messages) are saved in Supabase.
+  useSyncedList("collection", collections, setCollections, (c) => c.createdAt);
 
   const getCollection = useCallback((id: string | undefined) => collections.find((c) => c.id === id), [collections]);
 

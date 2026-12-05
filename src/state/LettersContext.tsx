@@ -2,6 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, use
 
 import { INITIAL_SENT, SavedDraft, SentLetter } from "@/data/compose";
 import { INITIAL_LETTERS, Letter } from "@/data/letters";
+import { SyncStatus, useSyncedList } from "@/state/useSyncedList";
 
 export type LettersView = "Received" | "Sent";
 
@@ -31,6 +32,9 @@ type LettersState = {
   showNotice: (message: string) => void;
   showOnLetters: (opts: { view?: LettersView; highlightId?: string; notice?: string }) => void;
 
+  /** Whether sent letters and drafts are saved to Supabase. */
+  syncStatus: SyncStatus;
+
   /** Puts every letter back the way it started, for running the next usability test. */
   resetDemo: () => void;
 };
@@ -45,6 +49,11 @@ export function LettersProvider({ children }: { children: ReactNode }) {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  // Sent letters and drafts are saved in Supabase. Received letters stay demo data ("Wizard of Oz").
+  const sentStatus = useSyncedList("sent", sent, setSent, (l) => l.createdAt ?? Date.parse(l.sentAt));
+  const draftStatus = useSyncedList("draft", drafts, setDrafts, (d) => d.createdAt);
+  const syncStatus: SyncStatus = sentStatus === "error" || draftStatus === "error" ? "error" : sentStatus;
 
   const getLetter = useCallback((id: string) => letters.find((l) => l.id === id), [letters]);
 
@@ -93,13 +102,13 @@ export function LettersProvider({ children }: { children: ReactNode }) {
       letters, getLetter, markOpened, deleteLetter,
       sent, drafts, getSent, addSent, updateSent, deleteSent, saveDraft, deleteDraft,
       view, setView, highlightId, notice, showNotice, showOnLetters,
-      resetDemo,
+      syncStatus, resetDemo,
     }),
     [
       letters, getLetter, markOpened, deleteLetter,
       sent, drafts, getSent, addSent, updateSent, deleteSent, saveDraft, deleteDraft,
       view, highlightId, notice, showNotice, showOnLetters,
-      resetDemo,
+      syncStatus, resetDemo,
     ],
   );
 
