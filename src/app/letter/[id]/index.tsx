@@ -12,6 +12,7 @@ import { useLetters } from "@/state/LettersContext";
 import { colors, spacing, type } from "@/theme/tokens";
 import { isDateLocked } from "@/data/letters";
 import { goToLetters } from "@/state/goToLetters";
+import { hapticOpen } from "@/state/haptics";
 
 const OPENING_MS = 1600;
 
@@ -42,6 +43,7 @@ export default function LetterOnTheMat() {
 
   const open = () => {
     setOpening(true);
+    hapticOpen();
     timer.current = setTimeout(() => {
       markOpened(letter.id);
       router.replace({ pathname: "/letter/[id]/listen", params: back ? { id: letter.id, back } : { id: letter.id } });

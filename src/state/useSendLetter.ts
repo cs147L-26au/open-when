@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useCollections } from "@/state/CollectionsContext";
 import { useCompose } from "@/state/ComposeContext";
 import { useLetters } from "@/state/LettersContext";
+import { hapticSuccess } from "@/state/haptics";
 
 // Shared "Send" handler for the three review screens and Edit message.
 // New letters go to Sealed and sent; edits to a sent letter go straight back to Sent.
@@ -19,6 +20,7 @@ export function useSendLetter() {
     label,
     onSend: () => {
       const id = send();
+      hapticSuccess();
       if (target) {
         showNotice(target.messageId ? "Changes saved" : `Added to ${getCollection(target.collectionId)?.name ?? "collection"}`);
         router.dismissTo({ pathname: "/collections/[id]", params: { id: target.collectionId } });
