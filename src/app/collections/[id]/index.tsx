@@ -17,6 +17,7 @@ import { writtenStatus, writtenTitle } from "@/data/letters";
 import { useCollections } from "@/state/CollectionsContext";
 import { useCompose } from "@/state/ComposeContext";
 import { colors, radius, spacing, type } from "@/theme/tokens";
+import { hapticSuccess } from "@/state/haptics";
 
 export default function CollectionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -166,6 +167,7 @@ export default function CollectionScreen() {
         onConfirm={() => {
           setConfirmSend(false);
           sendCollection(collection.id);
+          hapticSuccess();
           router.replace({ pathname: "/collections/[id]/sent", params: { id: collection.id } });
         }}
       />

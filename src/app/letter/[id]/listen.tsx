@@ -12,15 +12,14 @@ import { AppBar } from "@/components/AppBar";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LetterCard } from "@/components/LetterCard";
+import { LetterPhoto } from "@/components/LetterPhoto";
 import { Stampy } from "@/components/Stampy";
+import { VoicePlayer } from "@/components/VoicePlayer";
 import { Waveform } from "@/components/Waveform";
 import { getReceivedCollection, letterTitle } from "@/data/letters";
 import { goToLetters } from "@/state/goToLetters";
 import { useLetters } from "@/state/LettersContext";
 import { colors, radius, shadows, spacing, type } from "@/theme/tokens";
-
-// Recorded voice note for Pri’s first-day letter.
-const PRI_AUDIO = require("../../../../assets/audio/pri-first-day.m4a");
 
 export default function ListenScreen() {
   // `back` is set when opened from a received collection, so Done returns there instead of to Letters.
@@ -30,7 +29,11 @@ export default function ListenScreen() {
   const collection = getReceivedCollection(letter?.collectionId);
   const exit = () => (back ? router.back() : goToLetters());
 
-  const player = useAudioPlayer(PRI_AUDIO);
+  // The friend's recording (a signed link to Supabase Storage). Recordings made in Expo Go can be
+  // several takes; those play through VoicePlayer, which handles takes back to back.
+  const segments = letter?.voice?.segments ?? [];
+  const singleTake = segments.length === 1 && !!segments[0].uri;
+  const player = useAudioPlayer(singleTake ? segments[0].uri! : null);
   const status = useAudioPlayerStatus(player);
   const [started, setStarted] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -109,6 +112,19 @@ export default function ListenScreen() {
 
         {letter.kind === "text" ? (
           <LetterCard overline={letterTitle(letter)} text={letter.text ?? ""} />
+        ) : letter.kind === "photo" ? (
+          <>
+            {letter.photo?.uri ? <LetterPhoto photo={letter.photo} style={styles.photo} label={`Photo from ${letter.from}`} /> : null}
+            {!!letter.text && <LetterCard overline={letterTitle(letter)} text={letter.text} />}
+          </>
+        ) : !singleTake && letter.voice ? (
+          <>
+            <VoicePlayer voice={letter.voice} />
+            <Text style={styles.overline}>TRANSCRIPT</Text>
+            <Text style={styles.transcript} selectable>
+              {letter.transcript || "No transcript for this one. Give it a listen."}
+            </Text>
+          </>
         ) : (
           <>
             <Waveform
@@ -147,7 +163,7 @@ export default function ListenScreen() {
           <Text style={styles.hand}>
             {playing
               ? `${letter.from} is talking.`
-              : `${letter.from} ${letter.kind === "voice" ? "recorded" : "wrote"} this just for you.`}
+              : `${letter.from} ${letter.kind === "voice" ? "recorded" : letter.kind === "photo" ? "picked" : "wrote"} this just for you.`}
           </Text>
         </View>
       </ScrollView>
@@ -200,6 +216,7 @@ const styles = StyleSheet.create({
   playLabel: { ...type.caption, color: colors.textSecondary, marginTop: 6 },
   overline: { ...type.overline, color: colors.textAccent, marginBottom: spacing.xs },
   transcript: { ...type.bodyLarge, color: colors.textPrimary },
+  photo: { height: 360, marginBottom: spacing.md },
   stampyRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 13, marginTop: spacing.xl },
   hand: { ...type.hand, color: colors.textAccent, width: 183 },
   cta: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, gap: spacing.xs },

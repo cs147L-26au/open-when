@@ -14,13 +14,17 @@ import { Stampy } from "@/components/Stampy";
 import { Toast } from "@/components/Toast";
 import { initialsFor } from "@/data/account";
 import { useAccount } from "@/state/AccountContext";
+import { useAuth } from "@/state/AuthContext";
 import { useLetters } from "@/state/LettersContext";
 import { useResetDemo } from "@/state/useResetDemo";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
 export default function SettingsScreen() {
-  const { account, notifications, ringConnected, setSignedIn } = useAccount();
-  const { notice } = useLetters();
+  const { account, notifications, ringConnected } = useAccount();
+  const { signOut } = useAuth();
+  const { notice, showNotice } = useLetters();
+  // Reset demo rewrites the test account's data, so only the demo account (@jamie) offers it.
+  const isDemoAccount = account.username === "jamie";
   const resetDemo = useResetDemo();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -40,7 +44,7 @@ export default function SettingsScreen() {
       onBack={null}
       inTabs
       right={
-        <Pressable
+        isDemoAccount && <Pressable
           onPress={() => setOptionsOpen(true)}
           style={({ pressed }) => [styles.more, pressed && { backgroundColor: colors.bgSunken }]}
           accessibilityRole="button"
@@ -114,14 +118,19 @@ export default function SettingsScreen() {
         caption="Demo options"
         onDismiss={() => setOptionsOpen(false)}
         actions={[
-          {
-            label: "Reset demo",
-            onPress: () => {
-              setOptionsOpen(false);
-              resetDemo();
-              router.replace("/");
-            },
-          },
+          ...(isDemoAccount
+            ? [
+                {
+                  label: "Reset demo",
+                  onPress: async () => {
+                    setOptionsOpen(false);
+                    const error = await resetDemo();
+                    if (error) showNotice("Couldn’t reset the demo. Try again.");
+                    else router.replace("/");
+                  },
+                },
+              ]
+            : []),
           { label: "Cancel", onPress: () => setOptionsOpen(false) },
         ]}
       />
@@ -137,8 +146,8 @@ export default function SettingsScreen() {
         onCancel={() => setConfirmSignOut(false)}
         onConfirm={() => {
           setConfirmSignOut(false);
-          setSignedIn(false);
-          router.replace("/signed-out");
+          // The app switches to the sign-in screen as soon as the session ends.
+          signOut();
         }}
       />
     </ComposeScaffold>

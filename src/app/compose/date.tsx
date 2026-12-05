@@ -4,11 +4,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { ComposeScaffold } from "@/components/ComposeScaffold";
 import { TimePicker } from "@/components/TimePicker";
+import { useHolidays } from "@/data/holidays";
 import { daysFromToday, DEFAULT_TIME, fromISO, getFriend, longDate, MONTHS_LONG, PROTOTYPE_TODAY, timeLabel, toISO } from "@/data/compose";
 import { useCompose } from "@/state/ComposeContext";
 import { colors, spacing, type } from "@/theme/tokens";
@@ -31,6 +32,14 @@ export default function ChooseDate() {
   const firstWeekday = new Date(y, m, 1).getDay();
   const daysInMonth = new Date(y, m + 1, 0).getDate();
   const atFirstMonth = y === today.getFullYear() && m === today.getMonth();
+
+  // Suggest public holidays (Nager.Date API) as days worth opening a letter on.
+  const holidayState = useHolidays(y);
+  const holidayByDate = new Map(holidayState.holidays.map((h) => [h.date, h.name]));
+  const monthHolidays = holidayState.holidays.filter((h) => {
+    const d = fromISO(h.date);
+    return d.getMonth() === m && d >= today;
+  });
 
   const cells: (Date | null)[] = [
     ...Array<null>(firstWeekday).fill(null),
@@ -93,13 +102,14 @@ export default function ChooseDate() {
           const past = d < today;
           const isToday = iso === PROTOTYPE_TODAY;
           const isSelected = iso === selected;
+          const holiday = holidayByDate.get(iso);
           return (
             <View key={i} style={styles.cell}>
               <Pressable
                 onPress={() => setSelected(iso)}
                 disabled={past}
                 accessibilityRole="button"
-                accessibilityLabel={`${longDate(iso)}${past ? ", unavailable" : ""}`}
+                accessibilityLabel={`${longDate(iso)}${holiday ? `, ${holiday}` : ""}${past ? ", unavailable" : ""}`}
                 accessibilityState={{ disabled: past, selected: isSelected }}
                 style={({ pressed }) => [
                   styles.day,
@@ -118,6 +128,9 @@ export default function ChooseDate() {
                 >
                   {d.getDate()}
                 </Text>
+                {holiday && !past && (
+                  <View style={[styles.holidayDot, isSelected && { backgroundColor: colors.textOnAction }]} />
+                )}
               </Pressable>
             </View>
           );
@@ -125,6 +138,47 @@ export default function ChooseDate() {
       </View>
 
       <Text style={styles.caption}>Today is {longDate(PROTOTYPE_TODAY)}. Pick today or any day after.</Text>
+
+      <View style={styles.holidays}>
+        <Text style={styles.timeLabel} accessibilityRole="header">
+          Holidays this month
+        </Text>
+        {holidayState.status === "loading" && (
+          <View style={styles.holidayRow} accessibilityLabel="Loading holidays">
+            <ActivityIndicator color={colors.textAccent} />
+          </View>
+        )}
+        {holidayState.status === "error" && (
+          <Pressable onPress={holidayState.retry} accessibilityRole="button" accessibilityHint="Tries loading holidays again">
+            <Text style={styles.holidayNote}>Couldn’t load holidays. Tap to try again.</Text>
+          </Pressable>
+        )}
+        {holidayState.status === "ready" && monthHolidays.length === 0 && (
+          <Text style={styles.holidayNote}>No public holidays left in {MONTHS_LONG[m]}.</Text>
+        )}
+        {holidayState.status === "ready" && monthHolidays.length > 0 && (
+          <View style={styles.chips}>
+            {monthHolidays.map((h) => {
+              const active = h.date === selected;
+              return (
+                <Pressable
+                  key={h.date}
+                  onPress={() => setSelected(h.date)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${h.name}, ${longDate(h.date)}`}
+                  accessibilityState={{ selected: active }}
+                  style={[styles.chip, active && styles.chipActive]}
+                >
+                  <Ionicons name="sparkles-outline" size={14} color={active ? colors.textOnAction : colors.textAccent} />
+                  <Text style={[styles.chipText, active && { color: colors.textOnAction }]}>
+                    {h.name} · {fromISO(h.date).getDate()}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </View>
 
       <Text style={styles.timeLabel} accessibilityRole="header">
         Time
@@ -150,5 +204,23 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.actionPrimary, borderColor: colors.actionPrimary },
   dayText: { ...type.labelSmall, color: colors.textPrimary },
   caption: { ...type.caption, color: colors.textSecondary, textAlign: "center", marginTop: spacing.md },
+  holidayDot: { position: "absolute", bottom: 5, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accentPistachio },
+  holidays: { marginTop: spacing.sm },
+  holidayRow: { alignItems: "flex-start", paddingVertical: spacing.xs },
+  holidayNote: { ...type.caption, color: colors.textSecondary },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+    backgroundColor: colors.bgSurface,
+  },
+  chipActive: { backgroundColor: colors.actionPrimary },
+  chipText: { ...type.labelSmall, color: colors.textAccent },
   timeLabel: { ...type.labelSmall, color: colors.textPrimary, marginTop: spacing.lg, marginBottom: spacing.xs },
 });

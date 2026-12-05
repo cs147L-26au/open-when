@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AccountProvider } from "@/state/AccountContext";
+import { AuthProvider, useAuth } from "@/state/AuthContext";
 import { CollectionsProvider } from "@/state/CollectionsContext";
 import { ComposeProvider } from "@/state/ComposeContext";
 import { FriendsProvider } from "@/state/FriendsContext";
@@ -31,14 +32,28 @@ export default function RootLayout() {
     Caveat_400Regular,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
-
   if (!fontsLoaded && !fontError) return null;
 
   return (
     <SafeAreaProvider>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function App() {
+  const { ready, session } = useAuth();
+  const signedIn = !!session;
+
+  // Keep the splash screen up until we know whether someone is signed in.
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+  if (!ready) return null;
+
+  return (
       <AccountProvider>
         <FriendsProvider>
           <LettersProvider>
@@ -50,6 +65,14 @@ export default function RootLayout() {
                     contentStyle: { backgroundColor: colors.bgCanvas },
                   }}
                 >
+                  {/* Signed out: only these two screens exist, so the app always lands on Sign in. */}
+                  <Stack.Protected guard={!signedIn}>
+                    <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
+                    <Stack.Screen name="sign-up" options={{ animation: "fade" }} />
+                  </Stack.Protected>
+
+                  {/* Everything else needs an account. */}
+                  <Stack.Protected guard={signedIn}>
                   <Stack.Screen name="index" options={{ animation: "fade" }} />
                   <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
                   <Stack.Screen name="letter/[id]/index" options={{ animation: "slide_from_bottom" }} />
@@ -82,14 +105,12 @@ export default function RootLayout() {
                   <Stack.Screen name="collections/[id]/message/[messageId]" />
                   <Stack.Screen name="collections/[id]/move" />
                   <Stack.Screen name="collections/[id]/sent" options={{ animation: "fade", gestureEnabled: false }} />
-                  {/* Settings flow: after signing out. */}
-                  <Stack.Screen name="signed-out" options={{ animation: "fade", gestureEnabled: false }} />
+                  </Stack.Protected>
                 </Stack>
               </ComposeProvider>
             </CollectionsProvider>
           </LettersProvider>
         </FriendsProvider>
       </AccountProvider>
-    </SafeAreaProvider>
   );
 }

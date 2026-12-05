@@ -12,6 +12,7 @@ import { useLetters } from "@/state/LettersContext";
 import { colors, spacing, type } from "@/theme/tokens";
 import { isDateLocked } from "@/data/letters";
 import { goToLetters } from "@/state/goToLetters";
+import { hapticOpen } from "@/state/haptics";
 
 const OPENING_MS = 1600;
 
@@ -42,6 +43,7 @@ export default function LetterOnTheMat() {
 
   const open = () => {
     setOpening(true);
+    hapticOpen();
     timer.current = setTimeout(() => {
       markOpened(letter.id);
       router.replace({ pathname: "/letter/[id]/listen", params: back ? { id: letter.id, back } : { id: letter.id } });
@@ -90,6 +92,8 @@ const styles = StyleSheet.create({
   title: { ...type.h1, color: colors.textPrimary, textAlign: "center" },
   status: { ...type.bodyLarge, color: colors.textSecondary, textAlign: "center" },
   stampy: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
-  hand: { ...type.hand, color: colors.textAccent },
+  // Full width + centered: Android measures the Caveat font too narrow when the text shrink-wraps,
+  // which cut off the last word ("…left this for you!").
+  hand: { ...type.hand, color: colors.textAccent, alignSelf: "stretch", textAlign: "center", paddingHorizontal: spacing.lg },
   cta: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, gap: spacing.xs, minHeight: 112, justifyContent: "flex-end" },
 });

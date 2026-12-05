@@ -2,8 +2,11 @@
 // and holds several "open when" messages that each unlock on their own day or mood.
 import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 
-import { Collection, CollectionMessage, INITIAL_COLLECTIONS } from "@/data/collections";
+import { Collection, CollectionMessage } from "@/data/collections";
 import { PROTOTYPE_TODAY } from "@/data/compose";
+import { toStoredMedia, withSignedMedia } from "@/lib/media";
+import { useAuth } from "@/state/AuthContext";
+import { useSyncedList } from "@/state/useSyncedList";
 
 type CollectionsState = {
   /** Newest first, the order the Collections grid shows them in. */
@@ -25,18 +28,50 @@ type CollectionsState = {
   notice: string | null;
   showNotice: (message: string) => void;
 
+  /** Loads your collections again. */
+  reload: () => Promise<void>;
   resetCollections: () => void;
 };
 
 const CollectionsContext = createContext<CollectionsState | null>(null);
 
 let nextId = 1;
-const newId = () => `collection-${Date.now()}-${nextId++}`;
+const newId = () => `collection-${Date.now()}-${nextId++}-${Math.random().toString(36).slice(2, 8)}`;
 
 export function CollectionsProvider({ children }: { children: ReactNode }) {
-  const [collections, setCollections] = useState<Collection[]>(INITIAL_COLLECTIONS);
+  const { userId } = useAuth();
+  const [collections, setCollections] = useState<Collection[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Collections you made (and their messages) are saved in Supabase. Your friend can see one
+  // only once it's sent; photos and voice notes upload to storage that only the two of you can read.
+  const { reload } = useSyncedList<Collection>({
+    table: "collections",
+    ownerColumn: "sender",
+    userId,
+    list: collections,
+    setList: setCollections,
+    columns: "id, recipient, data, sent_at",
+    sortKey: (c) => c.createdAt,
+    toRow: async (c) => {
+      const messages = await Promise.all(c.messages.map((m) => toStoredMedia(m, userId!, c.toId, `${c.id}-${m.id}`)));
+      return { id: c.id, recipient: c.toId, sent_at: c.sentAt ?? null, data: { name: c.name, createdAt: c.createdAt, messages } };
+    },
+    fromRows: async (rows) =>
+      Promise.all(
+        rows.map(async (r) => {
+          const data = r.data as { name: string; createdAt: number; messages: CollectionMessage[] };
+          return {
+            id: r.id as string,
+            toId: r.recipient as string,
+            name: data.name,
+            createdAt: data.createdAt,
+            sentAt: (r.sent_at as string | null) ?? undefined,
+            messages: await withSignedMedia(data.messages ?? []),
+          };
+        }),
+      ),
+  });
 
   const getCollection = useCallback((id: string | undefined) => collections.find((c) => c.id === id), [collections]);
 
@@ -97,7 +132,6 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
 
   const resetCollections = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    setCollections(INITIAL_COLLECTIONS);
     setNotice(null);
   }, []);
 
@@ -105,12 +139,12 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
     () => ({
       collections, getCollection, createCollection, updateCollection, deleteCollection, sendCollection,
       addMessage, updateMessage, deleteMessage, moveMessage,
-      notice, showNotice, resetCollections,
+      notice, showNotice, reload, resetCollections,
     }),
     [
       collections, getCollection, createCollection, updateCollection, deleteCollection, sendCollection,
       addMessage, updateMessage, deleteMessage, moveMessage,
-      notice, showNotice, resetCollections,
+      notice, showNotice, reload, resetCollections,
     ],
   );
 
